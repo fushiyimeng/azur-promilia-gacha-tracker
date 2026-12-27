@@ -116,14 +116,17 @@ public partial class MainWindow
             TextWrapping = TextWrapping.Wrap, FontSize = 12,
             Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), Margin = new Thickness(0, 2, 0, 14)
         });
-        var hint = new TextBlock { Text = Lang.T("如未找到入口，请手动打开历史记录页后按 F3。"),
-            TextWrapping = TextWrapping.Wrap, FontSize = 12,
-            Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), Margin = new Thickness(0,-8,0,16) };
-        panel.Children.Add(hint);
-        var developer = new Button { Content = Lang.T("开发者模式") + "   ›", Padding = new Thickness(10,8,10,8),
-            HorizontalContentAlignment = HorizontalAlignment.Left };
-        developer.Click += (_, _) => EditCaptureProfile(dialog, e);
-        panel.Children.Add(developer);
+        if (!AppMode.NetworkOnly)
+        {
+            var hint = new TextBlock { Text = Lang.T("如未找到入口，请手动打开历史记录页后按 F3。"),
+                TextWrapping = TextWrapping.Wrap, FontSize = 12,
+                Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), Margin = new Thickness(0,-8,0,16) };
+            panel.Children.Add(hint);
+            var developer = new Button { Content = Lang.T("开发者模式") + "   ›", Padding = new Thickness(10,8,10,8),
+                HorizontalContentAlignment = HorizontalAlignment.Left };
+            developer.Click += (_, _) => EditCaptureProfile(dialog, e);
+            panel.Children.Add(developer);
+        }
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0,22,0,0) };
         var save = new Button { Content = Lang.T("保存"), IsDefault = true, Style = (Style)Resources["Primary"] };

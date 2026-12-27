@@ -1615,5 +1615,19 @@
     "ja": "既定ではオフ。オフのとき UID は先頭 3 桁と末尾 2 桁だけを表示し、間を * で隠します。エクスポート内容は常にマスクされます。",
     "ko": "기본값은 꺼짐. 꺼져 있으면 UID는 앞 3자리와 끝 2자리만 표시되고 가운데는 *로 가려집니다. 내보내기 내용은 항상 마스킹됩니다.",
     "en": "Off by default. When off, UIDs show only the first 3 and last 2 digits with * in between; exports are always masked."
+  },
+  "极简版（仅网络获取）：先打开本软件，再打开游戏并登录；登录约 10 秒后自动从网络获取抽卡历史，点「从网络获取」保存。此版本不包含 OCR 采集。": {
+    "id": "L231",
+    "zh-TW": "極簡版（僅網路取得）：先開啟本軟體，再開啟遊戲並登入；登入約 10 秒後自動從網路取得抽卡歷史，點「從網路取得」儲存。此版本不包含 OCR 採集。",
+    "ja": "極簡版（ネットワーク取得のみ）：本ソフトを先に起動し、ゲームを起動してログインしてください。ログイン約 10 秒後に抽卡履歴を自動取得します。「ネットワークから取得」を押して保存してください。この版には OCR 取り込みはありません。",
+    "ko": "극약 버전(네트워크 가져오기 전용): 이 소프트웨어를 먼저 실행한 뒤 게임을 실행해 로그인하세요. 로그인 약 10초 후 네트워크에서 기록을 자동으로 가져옵니다. '네트워크에서 가져오기'를 눌러 저장하세요. 이 버전에는 OCR 수집이 없습니다.",
+    "en": "Network-only edition: open this app first, then start the game and log in. About 10 seconds after login, history is fetched from the network automatically; click Get from network to save. This edition does not include OCR capture."
+  },
+  "极简版仅支持从网络获取。": {
+    "id": "L232",
+    "zh-TW": "極簡版僅支援從網路取得。",
+    "ja": "極簡版はネットワーク取得のみ対応しています。",
+    "ko": "극약 버전은 네트워크 가져오기만 지원합니다.",
+    "en": "The network-only edition supports network capture only."
   }
 }

@@ -223,8 +223,8 @@
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition /></Grid.RowDefinitions>
                     <StackPanel>
                         <TextBlock Text="{DynamicResource L27}" Style="{StaticResource Heading}" />
-                        <TextBlock Text="{DynamicResource L164}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,5,0,12" />
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <TextBlock x:Name="CaptureIntro" Text="{DynamicResource L164}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,5,0,12" />
+                        <Border x:Name="PoolCard" Style="{StaticResource Card}" Margin="0,0,0,10">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -243,7 +243,7 @@
                         </StackPanel>
                         <TextBlock x:Name="PythonLabel" Style="{StaticResource Muted}" Margin="0,7,0,0" TextTrimming="CharacterEllipsis" />
                         <TextBlock x:Name="NetworkStatus" Text="{DynamicResource L212}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,7,0,0" />
-                        <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                        <StackPanel x:Name="ManualUidPanel" Orientation="Horizontal" Margin="0,7,0,0">
                             <TextBlock Text="{DynamicResource L34}" Style="{StaticResource Muted}" Margin="0,0,8,0" />
                             <TextBox x:Name="ManualUid" Width="145" MaxLength="32" AutomationProperties.Name="{DynamicResource L34}" />
                             <TextBlock Text="{DynamicResource L35}" Style="{StaticResource Muted}" Margin="8,0,0,0" />

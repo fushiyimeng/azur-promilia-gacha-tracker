@@ -1,0 +1,4 @@
+pydivert==4.0.1
+cryptography==50.0.2
+lz4==4.4.5
+protobuf==7.36.2

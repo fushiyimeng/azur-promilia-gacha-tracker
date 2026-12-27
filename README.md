@@ -17,8 +17,9 @@ Windows x64 桌面程序，界面支持简体中文、繁體中文、日本語�
 | 源码版 | 安装 .NET 10 SDK 和 x64 Python 3.13，按下面的步骤构建 |
 | 轻量版 | 使用系统中的微软 .NET 10 Desktop Runtime（x64）和 Python 3.13（x64），再安装 `requirements.txt`（含网络获取依赖）。解压后打开 `GachaDesktop.exe` |
 | 完整版 | 解压整个目录后双击 `Start.cmd`。它会检查并在需要时安装包内的微软 VC++ x64 运行时，再打开程序。附带目录内的 .NET Desktop Runtime、嵌入式 Python、OCR 与网络获取依赖和模型 |
+| 极简版（仅网络获取） | 需系统已装 .NET 10 Desktop Runtime（x64），`Start.cmd` 会检测并提示下载；自带精简 Python 3.13 和网络依赖。不含 OCR 模型、OCR 依赖和立绘，只保留网络获取功能 |
 
-把 ZIP 完整解压到可写的文件夹后启动。路径可以包含中文和空格，例如 `D:\游戏工具\抽卡记录`。三个版本均附带 OCR 模型。EXE 在 Windows 显示来自未知发布者时，可先比对发布提供的 SHA-256。支持仍受 .NET 10 和 Python 3.13 支持的 Windows 11 x64，以及具备所需系统组件的受支持 Windows 10 x64 环境。Windows N 版运行 OpenCV 可能需要安装系统的 Media Feature Pack。
+把 ZIP 完整解压到可写的文件夹后启动。路径可以包含中文和空格，例如 `D:\游戏工具\抽卡记录`。完整版和轻量版附带 OCR 模型；极简版不含 OCR。EXE 在 Windows 显示来自未知发布者时，可先比对发布提供的 SHA-256。支持仍受 .NET 10 和 Python 3.13 支持的 Windows 11 x64，以及具备所需系统组件的受支持 Windows 10 x64 环境。Windows N 版运行 OpenCV 可能需要安装系统的 Media Feature Pack。
 
 ## 源码构建和轻量版依赖
 
@@ -27,7 +28,7 @@ py -3.13 -m pip install -r requirements.txt
 dotnet publish .\GachaDesktop.csproj -c Release
 ```
 
-若使用 `python.exe`，用该环境的完整路径代替 `py -3.13`。程序会自动寻找装有依赖的 Python。`requirements.txt` 同时包含 OCR 依赖与网络获取依赖（pydivert、cryptography、lz4、protobuf）。
+若使用 `python.exe`，用该环境的完整路径代替 `py -3.13`。程序会自动寻找装有依赖的 Python。`requirements.txt` 同时包含 OCR 依赖与网络获取依赖（pydivert、cryptography、lz4、protobuf）；极简版只需安装 `requirements-net.txt`。
 
 ## 从网络获取（v1.4 新增）
 
@@ -47,6 +48,10 @@ dotnet publish .\GachaDesktop.csproj -c Release
 - 启动时默认关闭 OCR 预热（`keepOcrLoaded=false`、`preloadOcrOnStartup=false`），默认加载网络获取。
 
 「从网络获取」仅限个人学习、研究、本人账号数据备份和统计等非商业用途，详见 [DISCLAIMER.md](DISCLAIMER.md)。
+
+## 极简版（仅网络获取）
+
+极简版去掉了 OCR 采集、OCR 模型/依赖和立绘，只保留网络获取与分析界面；资源只保留 5 星角色头像和 5 星灵子图标。.NET 10 Desktop Runtime 不再随包附带（Windows 默认只有 .NET Framework 4.x，并不自带 .NET 10，需要系统已安装 .NET 10 Desktop Runtime x64）；自带精简 Python 3.13 和网络依赖（pydivert、cryptography、lz4、protobuf），无需另外安装。解压后双击 `Start.cmd`：会先检查系统是否有 .NET 10 Desktop Runtime（x64），没有时弹窗并打开微软官方下载页，安装后再双击 Start.cmd 即可；直接双击 `GachaDesktop.exe` 时 .NET 也会弹出缺少运行时的提示。使用方式同「从网络获取」。
 
 ## UID 脱敏与本地缓存
 

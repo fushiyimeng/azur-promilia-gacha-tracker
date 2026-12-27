@@ -43,6 +43,7 @@ public partial class MainWindow : Window
         Lang.Initialize();
         UidPrivacy.Initialize();
         InitializeComponent();
+        if (AppMode.NetworkOnly) ApplyNetworkOnlyMode();
         FontFamily = Lang.Font;
         Navigate(OverviewPage, OverviewNav);
         StarFilter.SelectedIndex = 0;
@@ -76,8 +77,18 @@ public partial class MainWindow : Window
         };
     }
 
+    private void ApplyNetworkOnlyMode()
+    {
+        StartButton.Visibility = Visibility.Collapsed;
+        PythonLabel.Visibility = Visibility.Collapsed;
+        PoolCard.Visibility = Visibility.Collapsed;
+        ManualUidPanel.Visibility = Visibility.Collapsed;
+        CaptureIntro.Text = Lang.T("极简版（仅网络获取）：先打开本软件，再打开游戏并登录；登录约 10 秒后自动从网络获取抽卡历史，点「从网络获取」保存。此版本不包含 OCR 采集。");
+    }
+
     private void StartOcrWarmup()
     {
+        if (AppMode.NetworkOnly) return;
         if (captureProfile is not { KeepOcrLoaded: true, PreloadOcrOnStartup: true } || warmupTask is { IsCompleted: false }
             || ocrSession is { IsRunning: true }) return;
         ReleaseOcrSession();
@@ -516,6 +527,7 @@ public partial class MainWindow : Window
 
     private async void StartCapture(object sender, RoutedEventArgs e)
     {
+        if (AppMode.NetworkOnly) { CaptureStatus.Text = Lang.T("极简版仅支持从网络获取。"); return; }
         if (cancellation is not null) return;
         Navigate(CapturePage, CaptureNav);
         string[] selectedPools = SelectedCapturePools();
