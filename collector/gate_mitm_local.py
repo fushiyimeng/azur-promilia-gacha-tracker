@@ -566,5 +566,5 @@ if __name__=='__main__':
     try:
         main()
     except Exception:
-        with open(os.path.join(BASE,'local_mitm_error.log'),'a') as fh: fh.write(time.strftime('%H:%M:%S ') + traceback.format_exc() + '\n')
+        with open(os.path.join(OUTDIR,'local_mitm_error.log'),'a') as fh: fh.write(time.strftime('%H:%M:%S ') + traceback.format_exc() + '\n')
         raise

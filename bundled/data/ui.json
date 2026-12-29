@@ -1629,5 +1629,530 @@
     "ja": "極簡版はネットワーク取得のみ対応しています。",
     "ko": "극약 버전은 네트워크 가져오기만 지원합니다.",
     "en": "The network-only edition supports network capture only."
+  },
+  "软件更新": {
+    "id": "L233",
+    "zh-TW": "軟體更新",
+    "ja": "ソフトウェア更新",
+    "ko": "소프트웨어 업데이트",
+    "en": "Software update"
+  },
+  "检查更新": {
+    "id": "L234",
+    "zh-TW": "檢查更新",
+    "ja": "アップデートを確認",
+    "ko": "업데이트 확인",
+    "en": "Check for updates"
+  },
+  "当前版本：{0}": {
+    "id": "L235",
+    "zh-TW": "目前版本：{0}",
+    "ja": "現在のバージョン：{0}",
+    "ko": "현재 버전: {0}",
+    "en": "Current version: {0}"
+  },
+  "正在更新到 {0}": {
+    "id": "L236",
+    "zh-TW": "正在更新至 {0}",
+    "ja": "{0} に更新しています",
+    "ko": "{0}(으)로 업데이트 중",
+    "en": "Updating to {0}"
+  },
+  "更新完成后会自动重启软件，账号和设置会保留。": {
+    "id": "L237",
+    "zh-TW": "更新完成後會自動重啟程式，帳號與設定會保留。",
+    "ja": "更新後、ソフトは自動的に再起動します。アカウントと設定は保持されます。",
+    "ko": "업데이트가 끝나면 프로그램이 자동으로 다시 시작됩니다. 계정과 설정은 유지됩니다.",
+    "en": "The app will restart automatically after updating; accounts and settings will be kept."
+  },
+  "正在下载更新包… {0}%": {
+    "id": "L238",
+    "zh-TW": "正在下載更新包… {0}%",
+    "ja": "更新パッケージをダウンロード中… {0}%",
+    "ko": "업데이트 패키지 다운로드 중… {0}%",
+    "en": "Downloading update package… {0}%"
+  },
+  "正在校验更新包…": {
+    "id": "L239",
+    "zh-TW": "正在校驗更新包…",
+    "ja": "更新パッケージを検証中…",
+    "ko": "업데이트 패키지 검증 중…",
+    "en": "Verifying update package…"
+  },
+  "正在解压更新包…": {
+    "id": "L240",
+    "zh-TW": "正在解壓更新包…",
+    "ja": "更新パッケージを展開中…",
+    "ko": "업데이트 패키지 압축 해제 중…",
+    "en": "Extracting update package…"
+  },
+  "正在准备更新，软件将自动关闭并重启…": {
+    "id": "L241",
+    "zh-TW": "正在準備更新，程式將自動關閉並重啟…",
+    "ja": "更新の準備中です。ソフトは自動的に終了して再起動します…",
+    "ko": "업데이트를 준비하는 중입니다. 프로그램이 자동으로 종료되고 다시 시작됩니다…",
+    "en": "Preparing update. The app will close and restart automatically…"
+  },
+  "更新失败：{0}": {
+    "id": "L242",
+    "zh-TW": "更新失敗：{0}",
+    "ja": "更新に失敗しました：{0}",
+    "ko": "업데이트 실패: {0}",
+    "en": "Update failed: {0}"
+  },
+  "请先停止采集，再检查更新。": {
+    "id": "L243",
+    "zh-TW": "請先停止採集，再檢查更新。",
+    "ja": "先に取り込みを停止してからアップデートを確認してください。",
+    "ko": "먼저 수집을 중지한 뒤 업데이트를 확인하세요.",
+    "en": "Stop capturing before checking for updates."
+  },
+  "检查更新失败：{0}": {
+    "id": "L244",
+    "zh-TW": "檢查更新失敗：{0}",
+    "ja": "アップデート確認に失敗しました：{0}",
+    "ko": "업데이트 확인 실패: {0}",
+    "en": "Failed to check for updates: {0}"
+  },
+  "当前已是最新版本（{0}）。": {
+    "id": "L245",
+    "zh-TW": "目前已是最新版本（{0}）。",
+    "ja": "最新バージョン（{0}）です。",
+    "ko": "이미 최신 버전({0})입니다.",
+    "en": "You are already on the latest version ({0})."
+  },
+  "发现新版本 {0}（当前 {1}）\n更新包大小：{2}\n\n是否立即更新？": {
+    "id": "L246",
+    "zh-TW": "發現新版本 {0}（目前 {1}）\n更新包大小：{2}\n\n要立即更新嗎？",
+    "ja": "新しいバージョン {0} があります（現在 {1}）\n更新パッケージのサイズ：{2}\n\n今すぐ更新しますか？",
+    "ko": "새 버전 {0}이(가) 있습니다 (현재 {1})\n업데이트 패키지 크기: {2}\n\n지금 업데이트할까요?",
+    "en": "A new version {0} is available (current {1})\nUpdate package size: {2}\n\nUpdate now?"
+  },
+  "未找到适用于当前版本的更新包（{0}）。": {
+    "id": "L247",
+    "zh-TW": "找不到適用於目前版本的更新包（{0}）。",
+    "ja": "このバージョン用の更新パッケージが見つかりません（{0}）。",
+    "ko": "현재 버전에 맞는 업데이트 패키지를 찾을 수 없습니다({0}).",
+    "en": "No update package found for this edition ({0})."
+  },
+  "更新包下载不完整。": {
+    "id": "L248",
+    "zh-TW": "更新包下載不完整。",
+    "ja": "更新パッケージのダウンロードが不完全です。",
+    "ko": "업데이트 패키지 다운로드가 완전하지 않습니다.",
+    "en": "The update package download is incomplete."
+  },
+  "更新包校验文件中没有对应文件。": {
+    "id": "L249",
+    "zh-TW": "更新包校驗檔中沒有對應檔案。",
+    "ja": "更新パッケージの検証ファイルに対応する項目がありません。",
+    "ko": "업데이트 패키지 검증 파일에 해당 파일이 없습니다.",
+    "en": "The update checksum file does not contain this file."
+  },
+  "更新包 SHA-256 校验失败。": {
+    "id": "L250",
+    "zh-TW": "更新包 SHA-256 校驗失敗。",
+    "ja": "更新パッケージの SHA-256 検証に失敗しました。",
+    "ko": "업데이트 패키지 SHA-256 검증에 실패했습니다.",
+    "en": "The update package failed SHA-256 verification."
+  },
+  "更新包中没有找到 GachaDesktop.exe。": {
+    "id": "L251",
+    "zh-TW": "更新包中找不到 GachaDesktop.exe。",
+    "ja": "更新パッケージに GachaDesktop.exe が見つかりません。",
+    "ko": "업데이트 패키지에서 GachaDesktop.exe를 찾을 수 없습니다.",
+    "en": "GachaDesktop.exe was not found in the update package."
+  },
+  "小更新包缺少 patch.json。": {
+    "id": "L252",
+    "zh-TW": "小更新包缺少 patch.json。",
+    "ja": "小更新パッケージに patch.json がありません。",
+    "ko": "소규모 업데이트 패키지에 patch.json이 없습니다.",
+    "en": "The small update package is missing patch.json."
+  },
+  "小更新包与当前版本不匹配。": {
+    "id": "L253",
+    "zh-TW": "小更新包與目前版本不相符。",
+    "ja": "小更新パッケージが現在のバージョンと一致しません。",
+    "ko": "소규모 업데이트 패키지가 현재 버전과 일치하지 않습니다.",
+    "en": "The small update package does not match the current version."
+  },
+  "小更新包格式无效。": {
+    "id": "L254",
+    "zh-TW": "小更新包格式無效。",
+    "ja": "小更新パッケージの形式が無効です。",
+    "ko": "소규모 업데이트 패키지 형식이 올바르지 않습니다.",
+    "en": "The small update package has an invalid format."
+  },
+  "小更新包缺少文件。": {
+    "id": "L255",
+    "zh-TW": "小更新包缺少檔案。",
+    "ja": "小更新パッケージにファイルがありません。",
+    "ko": "소규모 업데이트 패키지에 파일이 없습니다.",
+    "en": "The small update package is missing a file."
+  },
+  "小更新包文件校验失败。": {
+    "id": "L256",
+    "zh-TW": "小更新包檔案校驗失敗。",
+    "ja": "小更新パッケージのファイル検証に失敗しました。",
+    "ko": "소규모 업데이트 패키지 파일 검증에 실패했습니다.",
+    "en": "A file in the small update package failed verification."
+  },
+  "选择要更新的版本": {
+    "id": "L257",
+    "zh-TW": "選擇要更新的版本",
+    "ja": "更新するバージョンを選択",
+    "ko": "업데이트할 버전 선택",
+    "en": "Choose the edition to update to"
+  },
+  "选择要更新的版本，下载在后台进行；关闭此窗口不会中断下载。": {
+    "id": "L258",
+    "zh-TW": "選擇要更新的版本，下載在背景進行；關閉此視窗不會中斷下載。",
+    "ja": "更新するバージョンを選択してください。ダウンロードはバックグラウンドで行われ、このウィンドウを閉じても中断されません。",
+    "ko": "업데이트할 버전을 선택하세요. 다운로드는 백그라운드에서 진행되며 이 창을 닫아도 중단되지 않습니다.",
+    "en": "Choose an edition to update to. Downloads run in the background and continue if you close this window."
+  },
+  "自带 .NET 10、Python、OCR 与全部资源，下载即用": {
+    "id": "L259",
+    "zh-TW": "自帶 .NET 10、Python、OCR 與全部資源，下載即用",
+    "ja": ".NET 10、Python、OCR とすべてのリソースを同梱し、すぐに使えます",
+    "ko": ".NET 10, Python, OCR 및 모든 리소스를 포함해 바로 사용할 수 있습니다",
+    "en": "Bundles .NET 10, Python, OCR, and all resources; works out of the box"
+  },
+  "需自备 .NET 10 与 Python 3.13（含依赖）": {
+    "id": "L260",
+    "zh-TW": "需自備 .NET 10 與 Python 3.13（含依賴）",
+    "ja": ".NET 10 と Python 3.13（依存関係を含む）をご自身で用意する必要があります",
+    "ko": ".NET 10과 Python 3.13(종속성 포함)을 직접 준비해야 합니다",
+    "en": "Requires your own .NET 10 and Python 3.13 (with dependencies)"
+  },
+  "仅网络获取；需系统已装 .NET 10（不含 OCR 与立绘）": {
+    "id": "L261",
+    "zh-TW": "僅網路取得；需系統已裝 .NET 10（不含 OCR 與立繪）",
+    "ja": "ネットワーク取得のみ。.NET 10 がシステムに必要です（OCR と立ち絵は含みません）",
+    "ko": "네트워크 수집 전용이며 시스템에 .NET 10이 필요합니다(OCR 및 일러스트 미포함)",
+    "en": "Network capture only; requires system .NET 10 (no OCR or artwork)"
+  },
+  "当前版本：{0}（{1}）": {
+    "id": "L262",
+    "zh-TW": "目前版本：{0}（{1}）",
+    "ja": "現在のバージョン：{0}（{1}）",
+    "ko": "현재 버전: {0} ({1})",
+    "en": "Current version: {0} ({1})"
+  },
+  "最新版本：未检查": {
+    "id": "L263",
+    "zh-TW": "最新版本：尚未檢查",
+    "ja": "最新バージョン：未確認",
+    "ko": "최신 버전: 확인 안 함",
+    "en": "Latest version: not checked"
+  },
+  "最新版本：v{0}": {
+    "id": "L264",
+    "zh-TW": "最新版本：v{0}",
+    "ja": "最新バージョン：v{0}",
+    "ko": "최신 버전: v{0}",
+    "en": "Latest version: v{0}"
+  },
+  "尚未检查": {
+    "id": "L265",
+    "zh-TW": "尚未檢查",
+    "ja": "未確認",
+    "ko": "확인 안 함",
+    "en": "Not checked"
+  },
+  "当前版本": {
+    "id": "L266",
+    "zh-TW": "目前版本",
+    "ja": "現在のバージョン",
+    "ko": "현재 버전",
+    "en": "Current version"
+  },
+  "暂无可用更新包": {
+    "id": "L267",
+    "zh-TW": "暫無可用的更新包",
+    "ja": "利用可能な更新パッケージがありません",
+    "ko": "사용 가능한 업데이트 패키지가 없습니다",
+    "en": "No update package available"
+  },
+  "暂无可用安装包": {
+    "id": "L268",
+    "zh-TW": "暫無可用的安裝包",
+    "ja": "利用可能なインストールパッケージがありません",
+    "ko": "사용 가능한 설치 패키지가 없습니다",
+    "en": "No installation package available"
+  },
+  "小更新约 {0} MB（只下载改动文件）": {
+    "id": "L269",
+    "zh-TW": "小更新約 {0} MB（只下載變更的檔案）",
+    "ja": "小更新 約 {0} MB（変更されたファイルのみダウンロード）",
+    "ko": "소규모 업데이트 약 {0} MB(변경된 파일만 다운로드)",
+    "en": "Small update, about {0} MB (changed files only)"
+  },
+  "切换版本：完整包约 {0} MB": {
+    "id": "L270",
+    "zh-TW": "切換版本：完整包約 {0} MB",
+    "ja": "バージョン切替：フルパッケージ約 {0} MB",
+    "ko": "버전 전환: 전체 패키지 약 {0} MB",
+    "en": "Switch edition: full package, about {0} MB"
+  },
+  "完整包约 {0} MB": {
+    "id": "L271",
+    "zh-TW": "完整包約 {0} MB",
+    "ja": "フルパッケージ約 {0} MB",
+    "ko": "전체 패키지 약 {0} MB",
+    "en": "Full package, about {0} MB"
+  },
+  "小更新：约 {0} MB（只下载改动文件，完整包约 {1} MB）": {
+    "id": "L272",
+    "zh-TW": "小更新：約 {0} MB（只下載變更的檔案，完整包約 {1} MB）",
+    "ja": "小更新：約 {0} MB（変更されたファイルのみダウンロード、フルパッケージは約 {1} MB）",
+    "ko": "소규모 업데이트: 약 {0} MB(변경된 파일만 다운로드, 전체 패키지 약 {1} MB)",
+    "en": "Small update: about {0} MB (changed files only; full package about {1} MB)"
+  },
+  "小更新：约 {0} MB（只下载改动文件）": {
+    "id": "L273",
+    "zh-TW": "小更新：約 {0} MB（只下載變更的檔案）",
+    "ja": "小更新：約 {0} MB（変更されたファイルのみダウンロード）",
+    "ko": "소규모 업데이트: 약 {0} MB(변경된 파일만 다운로드)",
+    "en": "Small update: about {0} MB (changed files only)"
+  },
+  "完整包：约 {0} MB": {
+    "id": "L274",
+    "zh-TW": "完整包：約 {0} MB",
+    "ja": "フルパッケージ：約 {0} MB",
+    "ko": "전체 패키지: 약 {0} MB",
+    "en": "Full package: about {0} MB"
+  },
+  "切换版本：将下载完整包，约 {0} MB": {
+    "id": "L275",
+    "zh-TW": "切換版本：將下載完整包，約 {0} MB",
+    "ja": "バージョン切替：フルパッケージを約 {0} MB ダウンロードします",
+    "ko": "버전 전환: 전체 패키지 약 {0} MB를 다운로드합니다",
+    "en": "Switch edition: downloads the full package, about {0} MB"
+  },
+  "最新版本没有提供该版本的安装包（{0}）。": {
+    "id": "L276",
+    "zh-TW": "最新版本沒有提供該版本的安裝包（{0}）。",
+    "ja": "最新バージョンにはこのエディションのインストールパッケージがありません（{0}）。",
+    "ko": "최신 버전에 해당 버전의 설치 패키지가 없습니다({0}).",
+    "en": "The latest release does not provide a package for this edition ({0})."
+  },
+  "已有准备好的更新；如需切换版本，请先点「停止并清理」。": {
+    "id": "L277",
+    "zh-TW": "已有準備好的更新；如需切換版本，請先點「停止並清理」。",
+    "ja": "準備済みの更新があります。バージョンを切り替えるには、先に「停止してクリア」をクリックしてください。",
+    "ko": "준비된 업데이트가 있습니다. 버전을 전환하려면 먼저 '중지 및 정리'를 누르세요.",
+    "en": "An update is ready. To switch editions, click \"Stop and clean up\" first."
+  },
+  "正在检查更新…": {
+    "id": "L278",
+    "zh-TW": "正在檢查更新…",
+    "ja": "アップデートを確認中…",
+    "ko": "업데이트 확인 중…",
+    "en": "Checking for updates…"
+  },
+  "发现新版本 {0}（当前 {1}）。": {
+    "id": "L279",
+    "zh-TW": "發現新版本 {0}（目前 {1}）。",
+    "ja": "新しいバージョン {0} があります（現在 {1}）。",
+    "ko": "새 버전 {0}이(가) 있습니다(현재 {1}).",
+    "en": "A new version {0} is available (current {1})."
+  },
+  "当前版本与最新版本相同，可直接切换版本。": {
+    "id": "L280",
+    "zh-TW": "目前版本與最新版本相同，可直接切換版本。",
+    "ja": "現在のバージョンは最新と同じです。バージョンを切り替えられます。",
+    "ko": "현재 버전이 최신 버전과 같습니다. 바로 버전을 전환할 수 있습니다.",
+    "en": "You are on the latest version; you can still switch editions directly."
+  },
+  "点击「检查更新」获取最新版本。": {
+    "id": "L281",
+    "zh-TW": "點擊「檢查更新」以取得最新版本。",
+    "ja": "「アップデートを確認」をクリックして最新バージョンを取得してください。",
+    "ko": "'업데이트 확인'을 눌러 최신 버전을 확인하세요.",
+    "en": "Click \"Check for updates\" to get the latest version."
+  },
+  "正在下载小更新包… {0}%": {
+    "id": "L282",
+    "zh-TW": "正在下載小更新包… {0}%",
+    "ja": "小更新パッケージをダウンロード中… {0}%",
+    "ko": "소규모 업데이트 패키지 다운로드 중… {0}%",
+    "en": "Downloading small update package… {0}%"
+  },
+  "已暂停（{0}%），点击「继续」恢复下载。": {
+    "id": "L283",
+    "zh-TW": "已暫停（{0}%），點擊「繼續」恢復下載。",
+    "ja": "一時停止中（{0}%）。「再開」をクリックするとダウンロードを再開します。",
+    "ko": "일시 중지됨({0}%). '계속'을 누르면 다운로드가 재개됩니다.",
+    "en": "Paused ({0}%). Click \"Resume\" to continue downloading."
+  },
+  "更新已准备就绪。点击「立即重启更新」完成安装。": {
+    "id": "L284",
+    "zh-TW": "更新已準備就緒。點擊「立即重新啟動更新」完成安裝。",
+    "ja": "更新の準備ができました。「今すぐ再起動して更新」をクリックしてインストールを完了してください。",
+    "ko": "업데이트가 준비되었습니다. '지금 재시작하여 업데이트'를 눌러 설치를 완료하세요.",
+    "en": "The update is ready. Click \"Restart and update now\" to finish installing."
+  },
+  "开始下载": {
+    "id": "L285",
+    "zh-TW": "開始下載",
+    "ja": "ダウンロード開始",
+    "ko": "다운로드 시작",
+    "en": "Start download"
+  },
+  "下载小更新": {
+    "id": "L286",
+    "zh-TW": "下載小更新",
+    "ja": "小更新をダウンロード",
+    "ko": "소규모 업데이트 다운로드",
+    "en": "Download small update"
+  },
+  "下载完整包": {
+    "id": "L287",
+    "zh-TW": "下載完整包",
+    "ja": "フルパッケージをダウンロード",
+    "ko": "전체 패키지 다운로드",
+    "en": "Download full package"
+  },
+  "下载并切换版本": {
+    "id": "L288",
+    "zh-TW": "下載並切換版本",
+    "ja": "ダウンロードしてバージョン切替",
+    "ko": "다운로드 후 버전 전환",
+    "en": "Download and switch edition"
+  },
+  "暂停": {
+    "id": "L289",
+    "zh-TW": "暫停",
+    "ja": "一時停止",
+    "ko": "일시 중지",
+    "en": "Pause"
+  },
+  "继续": {
+    "id": "L290",
+    "zh-TW": "繼續",
+    "ja": "再開",
+    "ko": "계속",
+    "en": "Resume"
+  },
+  "停止并清理": {
+    "id": "L291",
+    "zh-TW": "停止並清理",
+    "ja": "停止してクリア",
+    "ko": "중지 및 정리",
+    "en": "Stop and clean up"
+  },
+  "立即重启更新": {
+    "id": "L292",
+    "zh-TW": "立即重新啟動更新",
+    "ja": "今すぐ再起動して更新",
+    "ko": "지금 재시작하여 업데이트",
+    "en": "Restart and update now"
+  },
+  "检查更新超时，请稍后重试。": {
+    "id": "L294",
+    "zh-TW": "檢查更新逾時，請稍後再試。",
+    "ja": "アップデートの確認がタイムアウトしました。しばらくしてから再試行してください。",
+    "ko": "업데이트 확인 시간이 초과되었습니다. 잠시 후 다시 시도하세요.",
+    "en": "Checking for updates timed out. Please try again later."
+  },
+  "未获取到版本信息。": {
+    "id": "L295",
+    "zh-TW": "未取得版本資訊。",
+    "ja": "バージョン情報を取得できませんでした。",
+    "ko": "버전 정보를 가져오지 못했습니다.",
+    "en": "Could not read the release information."
+  },
+  "小更新：需下载 {0} 个文件，约 {1} MB（完整包约 {2} MB）": {
+    "id": "L296",
+    "zh-TW": "小更新：需下載 {0} 個檔案，約 {1} MB（完整包約 {2} MB）",
+    "ja": "小更新：{0} 個のファイルをダウンロード、約 {1} MB（フルパッケージは約 {2} MB）",
+    "ko": "소규모 업데이트: {0}개 파일 다운로드, 약 {1} MB(전체 패키지 약 {2} MB)",
+    "en": "Small update: download {0} files, about {1} MB (full package about {2} MB)"
+  },
+  "小更新：需下载 {0} 个文件，约 {1} MB": {
+    "id": "L297",
+    "zh-TW": "小更新：需下載 {0} 個檔案，約 {1} MB",
+    "ja": "小更新：{0} 個のファイルをダウンロード、約 {1} MB",
+    "ko": "소규모 업데이트: {0}개 파일 다운로드, 약 {1} MB",
+    "en": "Small update: download {0} files, about {1} MB"
+  },
+  "小更新：{0} 个文件，约 {1} MB": {
+    "id": "L298",
+    "zh-TW": "小更新：{0} 個檔案，約 {1} MB",
+    "ja": "小更新：{0} 個のファイル、約 {1} MB",
+    "ko": "소규모 업데이트: {0}개 파일, 약 {1} MB",
+    "en": "Small update: {0} files, about {1} MB"
+  },
+  "当前安装文件清单不完整，无法使用小更新。": {
+    "id": "L299",
+    "zh-TW": "目前安裝檔案清單不完整，無法使用小更新。",
+    "ja": "現在のインストールファイル一覧が不完全なため、小更新を使用できません。",
+    "ko": "현재 설치 파일 목록이 불완전하여 소규모 업데이트를 사용할 수 없습니다.",
+    "en": "The installed file list is incomplete, so the small update cannot be used."
+  },
+  "下载在后台进行，关闭此窗口不会中断下载；重新打开「检查更新」可查看进度。\n切换版本会下载完整包；同一版本的小更新会按完整文件清单逐文件比对，只下载变更文件并自动合并替换。": {
+    "id": "L300",
+    "zh-TW": "下載在背景進行，關閉此視窗不會中斷下載；重新開啟「檢查更新」可查看進度。\n切換版本會下載完整包；同一版本的小更新會依完整檔案清單逐檔案比對，只下載變更的檔案並自動合併替換。",
+    "ja": "ダウンロードはバックグラウンドで行われ、このウィンドウを閉じても中断されません。「アップデートを確認」を開き直すと進捗を確認できます。\nバージョン切替ではフルパッケージをダウンロードします。同じバージョンの小更新は完全なファイル一覧と照合し、変更されたファイルだけをダウンロードして自動でマージ・置換します。",
+    "ko": "다운로드는 백그라운드에서 진행되며 이 창을 닫아도 중단되지 않습니다. '업데이트 확인'을 다시 열면 진행 상황을 볼 수 있습니다.\n버전을 전환하면 전체 패키지를 다운로드합니다. 같은 버전의 소규모 업데이트는 전체 파일 목록과 비교해 변경된 파일만 다운로드한 뒤 자동으로 병합·교체합니다.",
+    "en": "Downloads run in the background and continue if you close this window; reopen \"Check for updates\" to see progress.\nSwitching editions downloads the full package; small updates for the same edition compare every file against the full manifest, download only changed files, and merge them automatically."
+  },
+  "完整版": {
+    "id": "L301",
+    "zh-TW": "完整版",
+    "ja": "フル版",
+    "ko": "전체 버전",
+    "en": "Full edition"
+  },
+  "轻量版": {
+    "id": "L302",
+    "zh-TW": "輕量版",
+    "ja": "ライト版",
+    "ko": "라이트 버전",
+    "en": "Lite edition"
+  },
+  "极简版（仅网络）": {
+    "id": "L303",
+    "zh-TW": "極簡版（僅網路）",
+    "ja": "ミニマル版（ネットワークのみ）",
+    "ko": "미니멀 버전(네트워크 전용)",
+    "en": "Minimal edition (network only)"
+  },
+  "欧": {
+    "id": "L304",
+    "zh-TW": "歐",
+    "ja": "ラッキー",
+    "ko": "운",
+    "en": "Lucky"
+  },
+  "非": {
+    "id": "L305",
+    "zh-TW": "非",
+    "ja": "アンラッキー",
+    "ko": "비운",
+    "en": "Unlucky"
+  },
+  "超欧": {
+    "id": "L306",
+    "zh-TW": "超歐",
+    "ja": "超ラッキー",
+    "ko": "초운",
+    "en": "Super lucky"
+  },
+  "超非": {
+    "id": "L307",
+    "zh-TW": "超非",
+    "ja": "超アンラッキー",
+    "ko": "초비운",
+    "en": "Super unlucky"
+  },
+  "PNG 图片（完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json": {
+    "id": "L308",
+    "zh-TW": "PNG 圖片（完整頁面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|純文字|*.txt|JSON 紀錄|*.json",
+    "ja": "PNG 画像（ページ全体）|*.png|Excel ブック|*.xlsx|CSV 表|*.csv|プレーンテキスト|*.txt|JSON 記録|*.json",
+    "ko": "PNG 이미지(전체 페이지)|*.png|Excel 통합 문서|*.xlsx|CSV 표|*.csv|일반 텍스트|*.txt|JSON 기록|*.json",
+    "en": "PNG image (full page)|*.png|Excel workbook|*.xlsx|CSV table|*.csv|Plain text|*.txt|JSON records|*.json"
   }
 }

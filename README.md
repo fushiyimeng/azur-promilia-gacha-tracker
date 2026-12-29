@@ -2,7 +2,7 @@
 
 Windows x64 桌面程序，界面支持简体中文、繁體中文、日本語、한국어、English。用 WPF 展示采集和导入的抽卡数据，支持**从网络获取**（本机监听游戏通信，自动读取历史）与 **OCR 截图识别**两种采集方式。首次启动显示空白分析页，可导入 JSON 或开始采集。程序申请管理员权限，以便与以管理员身份运行的游戏窗口交互，并用于本机网络监听。
 
-当前版本：**v1.4.1**
+当前版本：**v1.5.0**
 
 ## 界面预览
 
@@ -53,11 +53,183 @@ dotnet publish .\GachaDesktop.csproj -c Release
 
 极简版去掉了 OCR 采集、OCR 模型/依赖和立绘，只保留网络获取与分析界面；资源只保留 5 星角色头像和 5 星灵子图标。.NET 10 Desktop Runtime 不再随包附带（Windows 默认只有 .NET Framework 4.x，并不自带 .NET 10，需要系统已安装 .NET 10 Desktop Runtime x64）；自带精简 Python 3.13 和网络依赖（pydivert、cryptography、lz4、protobuf），无需另外安装。解压后双击 `Start.cmd`：会先检查系统是否有 .NET 10 Desktop Runtime（x64），没有时弹窗并打开微软官方下载页，安装后再双击 Start.cmd 即可；直接双击 `GachaDesktop.exe` 时 .NET 也会弹出缺少运行时的提示。使用方式同「从网络获取」。
 
+## 抽卡分析、筛选与导出
+
+- **五星收藏**始终展示当前记录里全部五星（不随卡池筛选变化）。
+- **卡池分析**标题右侧是一排独立筛选按钮：第一个是「全部卡池」，后面依次是当前数据中的 5 个卡池（如 弦定观测、羁点观测、新手观测、角色常驻、灵子常驻；名称随卡池规则和界面语言切换）。点击只改变下方「卡池分析」显示的卡池，不影响顶部统计、抽卡运气和五星收藏。
+- 卡池分析柱状图沿用颜色：≤30 抽为绿色，31–60 抽为黄色，>60 抽为红色。已出五星的柱子在柱尾追加标签：
+  - ≤20 抽：**超欧**（绿色）；21–30 抽：**欧**（绿色）；31–60 抽：不标字（黄色）；
+  - 61 抽到「保底前 10 抽」之外：**非**（红色）；从保底前第 10 抽起（含该抽）到最后：**超非**（红色）。
+  - 超非区间按各卡池 `hard_pity` 计算：90 抽保底为 80–90 抽（最后 11 抽，含 80），80 抽保底为 70–80 抽（含 70）；`已垫 N 抽` 是尚未出五星的当前垫抽，不标欧非。
+- 点「导出…」时**默认格式为 PNG**，保存类型列表第一位是 PNG 图片（完整页面），后面依次是 Excel、CSV、纯文本、JSON；PNG 只截取中间内容区（抽卡分析页内容），不包含左侧导航、账号选择、版本信息，也不包含卡池筛选按钮。若当前选中了某个卡池筛选，导出的卡池分析也只包含该卡池。
+
 ## UID 脱敏与本地缓存
 
 - 设置（左下角齿轮）中的「显示完整 UID」默认关闭。关闭时，界面上的 UID 只显示前 3 位和后 2 位，中间用 * 代替（例如 `145******39`）；账户列表、提示和采集日志中的 UID 同样脱敏。
-- 导出内容（Excel、CSV、TXT、JSON、记录 PNG、完整页面 PNG）和导出文件名**始终脱敏**，不受「显示完整 UID」设置影响。脱敏过的 JSON 仍可导入预览，但不会绑定账号；需要保存时重新输入完整 UID。
+- 导出内容（PNG 完整页面、PNG 记录、Excel、CSV、TXT、JSON）和导出文件名**始终脱敏**，不受「显示完整 UID」设置影响。脱敏过的 JSON 仍可导入预览，但不会绑定账号；需要保存时重新输入完整 UID。
 - 每次 OCR 采集只保留本次的 `local-state/runs/` 目录：开始新采集时旧目录自动删除；软件启动时也会清理遗留的旧目录，只保留最新一份。账号记录和最近一次网络获取的数据不受影响。
+
+## 软件内更新
+
+### 检查更新与当前版本
+
+- 主界面左下角显示当前版本号（如 `v1.5.0`）；设置（左下角齿轮）中显示「当前版本：1.5.0（轻量版）」以及「检查更新」按钮，点击后会打开「软件更新」窗口。软件启动约 2.5 秒后也会自动检查最新 GitHub Release（正在采集时会跳过），发现新版本时自动打开更新窗口。
+- 更新窗口显示当前版本与最新版本，可勾选要更新的版本（完整版 / 轻量版 / 极简版），并列出每个版本的更新方式与预计大小。窗口会按当前计划显示「小更新：需下载 N 个文件，约 X MB（完整包约 Y MB）」「完整包：约 X MB」或「切换版本：将下载完整包，约 X MB」；按钮相应变为「下载小更新」「下载完整包」「下载并切换版本」。
+
+### 三个版本与版本切换
+
+| 版本 | edition | 说明 |
+| --- | --- | --- |
+| 完整版 | `full` | 自带 .NET 10 Desktop Runtime、嵌入式 Python、OCR 与全部资源，下载即用 |
+| 轻量版 | `lite` | 使用系统中的 .NET 10 Desktop Runtime 与 Python 3.13（需自行安装依赖） |
+| 极简版（仅网络获取） | `netonly` | 仅网络获取；需系统已安装 .NET 10 Desktop Runtime（x64），不含 OCR 与立绘 |
+
+- 程序自动识别当前安装的版本。更新时默认选中当前版本，也可以手动切换到其他版本。
+- **切换版本总是下载所选版本的完整包**：即使目标版本号与当前版本相同，也不会使用小更新（各版本的文件集合与依赖不同）。更新窗口会提示「切换版本：将下载完整包」。
+- 只有选择的版本与当前安装版本一致时，才可能使用同版本系列的小更新。
+
+### 后台下载、暂停与停止
+
+- 选择版本后点击下载按钮，程序会在后台下载并显示进度；**关闭更新窗口不会中断下载**，重新从设置点「检查更新」可再次打开窗口查看进度。
+- 下载过程中可点「暂停」/「继续」；点「停止并清理」会取消当前下载或准备过程，并清理更新缓存（`local-state/updates/` 下的下载与暂存文件），之后需要重新下载。程序启动时也会清理遗留的更新缓存。
+- 检查与下载阶段会按 Release 的 `SHA256SUMS` 校验清单和更新包的 SHA-256；下载完成后解压并准备更新。准备就绪后点「立即重启更新」，程序会关闭，由更新脚本替换程序文件并自动重启；账号与设置保留（见「local-state 保留」）。应用阶段的日志在 `local-state/update-apply.log`。
+- 如果已经准备好一个更新、想改成其他版本，需要先点「停止并清理」，再重新选择并下载。
+
+### 小更新：完整文件清单 + 累计增量包
+
+从引入清单的版本开始，每个版本的安装目录根都带有一份 `update-manifest.json`，记录该版本**全部程序文件**的相对路径、SHA-256 和大小。清单不包含用户数据 `local-state/**`，也不包含 `update-manifest.json` 本身、`__pycache__/`、`*.pyc`、`Thumbs.db`、`.DS_Store`，以及运行期日志 `local_mitm_error.log`（任意层级同名文件、大小写不敏感；旧安装或脏构建目录里残留的 `collector/local_mitm_error.log` 不会进入更新清单）。所有程序文件都保留在安装目录中，客户端才能按目标清单逐个核对本地实际文件。
+
+发布新版本时，除完整包外还会生成：
+
+- `GachaDesktop-manifest-{edition}-v{to}.json`：目标版本的完整文件清单，并可选携带相对 `base` 的累计增量包信息（`delta`）。
+- `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip`：只包含相对 `base` 新增或内容变更的目标文件；zip 根目录直接是 `files/<相对路径>`，不包含清单，也不包含被删除文件。
+
+客户端检查更新时按以下条件判断能否使用小更新：
+
+1. Release 版本比当前程序新，且所选版本与当前安装版本一致（切换版本见上一节，始终使用完整包）。
+2. 找到清单资产 `GachaDesktop-manifest-{edition}-v{to}.json`，并通过 `SHA256SUMS` 校验；Release 的校验文件中必须有该清单行，缺失或不匹配时回退完整包。
+3. 清单 `format == 1`、`version` 等于 Release 版本号、`edition` 与当前版本一致、`base <= version`；`files` 非空、路径安全且无重复、`sha256` 与 `size` 合法；`delta.files` 是 `files` 的子集；清单声明的 delta 资产存在且是 zip。
+4. 当前程序版本 `>= manifest.base`，且当前版本与目标版本的主版本号相同（这是客户端支持的小更新跨度范围，没有其它跨度上限）。
+5. 安装目录根的 `update-manifest.json` 存在且合法，其 `version` 等于当前程序版本、`edition` 等于当前版本。
+6. 客户端按目标清单逐个读取本地实际文件并计算 SHA-256，找出缺失或内容不一致、需要变更的文件：只有这些文件**全部**列在 `delta.files` 中，且至少有 1 个文件需要变更时，才使用小更新；只要有任一需要变更的文件不在 `delta.files` 中（例如本地文件被改坏），或本地已与目标清单完全一致，就回退完整包。
+
+任一条件不满足（当前版本低于 `manifest.base`、没有本地清单、版本跨度超出支持范围、清单没有 `delta` 或 delta 资产不存在、需要变更的文件未全部包含在 delta 中等）都会自动回退到所选版本的完整包；切换版本也始终使用完整包。小更新只下载增量包，不会下载完整包；界面显示的是本地实际需要变更的文件数与增量包大小。
+
+增量包是相对 `base` 的**累计**增量，`base` 不要求等于当前版本：例如发布 1.5.1 时以 1.5.0 为 `base` 生成 delta，当前为 1.5.0 的用户以及中间跳过的 1.5.x 用户都可以使用它——目标清单中内容未变的文件本地已一致，只要需要变更的文件都在 `delta.files` 中即可。脚本要求 `base <= 目标版本`；跨主版本（如 1.x → 2.x）时客户端不会使用小更新，会回退完整包。
+
+小更新应用流程：下载增量包并校验 → 核对包内每个文件都在 `delta.files` 中，且大小、SHA-256 与目标清单一致 → 合并替换增量文件，并写入新的 `update-manifest.json`（保留 `local-state`）→ 删除旧清单中有而新清单中没有的文件（因此删除的文件不需要、也不应放进 delta zip）→ 自动重启。相对 `base` 新增或内容变更的目标文件必须出现在 delta 中。
+
+### local-state 保留
+
+- `local-state/` 保存账号、设置、采集截图、网络获取日志/快照（`local-state/net/`）和更新缓存（`local-state/updates/`）等用户数据。
+- `local-state/**` 不进入清单和增量包；完整包更新镜像替换时显式排除 `local-state/`，小更新合并替换同样排除它，因此两种更新都会保留账号与设置。
+- 用脚本生成清单和增量包时同样排除 `local-state/**`；发布完整包前请确认包内没有 `local-state/`。
+- 网关运行期日志 `local_mitm_error.log` 不纳入更新清单：当前版本的源码把该日志写到 `local-state/net/`（已随 `local-state/**` 排除）；旧安装或脏构建目录里可能残留的 `collector/local_mitm_error.log` 由脚本按文件名忽略大小写、任意层级排除，不进入 `files` 或增量包。
+
+### 文件命名、manifest 格式与 delta zip
+
+- `--from-version` 与 `--to-version` 都使用三段数字版本号（如 `1.4.1`、`1.5.0`，不带 `v`）；`--to-version` 对应 Release tag 去掉 `v`（`v1.5.0` → `1.5.0`）。`--edition` 只能是 `full`、`lite`、`netonly`。
+- 固定文件名：
+  - 清单：`GachaDesktop-manifest-{edition}-v{to}.json`
+  - 增量包：`GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip`
+  - 完整包：沿用现有发布命名，名称需包含 `-win-x64-{edition}` 并以 `.zip` 结尾（如 `GachaDesktop-win-x64-lite-v1.5.0.zip`）
+  - `manifest.delta.asset` 必须与增量包文件名完全一致；发布时不要重命名清单或增量包。
+- 清单 schema（字段名、顺序固定，不能增加额外字段；下面的示例只示意两个文件，实际 `files` 必须列出目标包的全部程序文件）：
+
+```json
+{
+  "format": 1,
+  "version": "1.5.1",
+  "edition": "lite",
+  "base": "1.5.0",
+  "files": [
+    {
+      "path": "GachaDesktop.exe",
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "size": 123456
+    },
+    {
+      "path": "resources/立绘/新角色.png",
+      "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+      "size": 7890
+    }
+  ],
+  "delta": {
+    "asset": "GachaDesktop-delta-lite-from-1.5.0-to-1.5.1.zip",
+    "files": ["GachaDesktop.exe", "resources/立绘/新角色.png"]
+  }
+}
+```
+
+- `files`：目标版本的**完整**程序文件清单，按 `path` 排序。`path` 一律使用 `/`，为相对安装目录根的路径，支持中文和空格，不能是绝对路径或包含 `..`。示例中的 `sha256` 是占位值，实际为 64 位小写十六进制。
+- 排除项：`local-state/**`、任意层的 `update-manifest.json`、`__pycache__/`、`*.pyc`、`Thumbs.db`、`.DS_Store`，以及运行期日志 `local_mitm_error.log`（`collector/local_mitm_error.log` 或任意层级同名文件，大小写不敏感）；清单和 `delta.files` 的路径不得指向这些排除项。
+- `delta`：为 `null`，或 `{"asset": "...zip", "files": [...]}`。`delta.files` 只列出相对 `base` 新增或 SHA-256 变化的目标文件（按路径排序），必须是 `files` 的子集；不含被删除文件，也不含未变化的文件。
+  - 不传 `--old`（首次发布）：`base` 等于 `to`，`delta` 为 `null`。
+  - 传了 `--old` 但相对 `base` 没有新增/变更文件（完全相同，或只有删除、只有被排除文件发生变化）：仍生成清单，`base` 为 `--from-version`，`delta` 为 `null`，**不生成**增量 zip。
+- 增量 zip：根目录直接是 `files/<相对路径>`，条目集合与 `delta.files` **完全一致**（没有多余条目，也不包含 `update-manifest.json` 或其它清单文件）；条目按路径排序；每个文件的大小和 SHA-256 与目标清单一致。
+- 完整包 zip 必须包含位于包根的 `update-manifest.json`（内容与外部清单一致）。全量更新使用镜像替换安装目录，如果包里没有这个文件，旧的 `update-manifest.json` 会被删掉，之后的小更新会因缺少本地清单而回退完整包。
+
+### 发布流程与发布清单
+
+脚本 `packaging/make_update_patch.py` 只依赖 Python 标准库，在项目根目录运行。`--old` 与 `--new` 都可以是解压目录或 zip，脚本会自动定位含 `GachaDesktop.exe` 的包根目录；输出文件名固定，不支持自定义文件名。脚本生成后会重新读取清单并校验增量包，通过后才写入输出目录。
+
+推荐流程（对 `full`、`lite`、`netonly` 分别执行）：
+
+1. 构建目标版本的完整包目录；上一版本目录或 zip 作为 `base`（首次发布不需要）。
+2. 用脚本生成清单与增量包，把清单写入目标包根的 `update-manifest.json`，并更新 `SHA256SUMS.txt` 中的清单/增量包行。
+3. 把已包含 `update-manifest.json` 的目标目录压成完整包 zip（名称含 `-win-x64-{edition}`）。如果先打了完整包 zip 再运行脚本，`--write-manifest` 无法改写 zip，需要手动把清单放进 zip 包根；脚本不会修改输入 zip。
+4. 把完整包 zip 的 SHA-256 写入同一个 `SHA256SUMS.txt`（与清单、增量包行合并并保留其他行）。可以用打包流程统一计算；也可以先写入完整包行，再运行脚本的 `--sha256sums`（脚本只替换/追加清单与增量包行，其他行原样保留）。脚本可重复运行，产物一致。
+5. 把所有资产一起上传到**同一个 GitHub Release**，tag 使用 `v{to}`（如 `v1.5.0`）。
+
+增量小更新示例（轻量版 1.5.0 → 1.5.1）：
+
+```powershell
+python -B packaging/make_update_patch.py `
+  --old "D:\release\1.5.0\GachaDesktop-win-x64-lite-v1.5.0" `
+  --new "D:\release\1.5.1\GachaDesktop-win-x64-lite-v1.5.1" `
+  --edition lite `
+  --from-version 1.5.0 `
+  --to-version 1.5.1 `
+  --output-dir "D:\release\1.5.1\assets" `
+  --sha256sums "D:\release\1.5.1\assets\SHA256SUMS.txt" `
+  --write-manifest
+```
+
+首次发布（不传 `--old`，只生成完整清单，`base=to`、`delta=null`）：
+
+```powershell
+python -B packaging/make_update_patch.py `
+  --new "D:\release\1.5.0\GachaDesktop-win-x64-lite-v1.5.0" `
+  --edition lite `
+  --to-version 1.5.0 `
+  --output-dir "D:\release\1.5.0\assets" `
+  --sha256sums "D:\release\1.5.0\assets\SHA256SUMS.txt" `
+  --write-manifest
+```
+
+- 增量示例会生成 `GachaDesktop-manifest-lite-v1.5.1.json` 和 `GachaDesktop-delta-lite-from-1.5.0-to-1.5.1.zip`；首次发布示例会生成 `GachaDesktop-manifest-lite-v1.5.0.json`（无 delta）。`--write-manifest` 把同一份清单写入 `--new` 目录根的 `update-manifest.json`。对 `full`、`netonly` 换成对应目录与 `--edition` 重复执行。
+- 传 `--old` 时 `--from-version` 必填且不能高于 `--to-version`；不传 `--old` 时即使给了 `--from-version` 也会按 `base=--to-version` 处理并提示忽略。`--from-version` 是增量基线 `base`，不必等于用户的当前版本（累计增量）。
+- 如果 `--new` 是 zip，脚本不会修改输入 zip，`--write-manifest` 只会提示需要把 `update-manifest.json` 加进完整包 zip；推荐把 `--new` 指向解压目录，写好清单后再压缩。
+- `--sha256sums` 会读取已有文件，替换/追加清单与增量包的行，保留注释、空行与其他行（如完整包行）；输出为 UTF-8 无 BOM 并沿用原换行风格，文件不存在时会新建。脚本不计算完整包 zip 的哈希，需由打包流程写入同一个 `SHA256SUMS.txt`。
+- 生成后自检会重新读取清单并校验增量 zip：条目集合、顺序与 `delta.files` 一致，每个文件的大小、SHA-256 与清单一致，且没有多余路径。可用 `python -B tests/test_update_patch.py` 运行脚本的离线测试。
+
+发布清单（每个需要发布的版本）：
+
+| 资产 | 是否必需 | 说明 |
+| --- | --- | --- |
+| `GachaDesktop-win-x64-{edition}-v{to}.zip` | 必需 | 完整包；名称含 `-win-x64-{edition}` 且以 `.zip` 结尾；包内必须有包根的 `update-manifest.json` |
+| `GachaDesktop-manifest-{edition}-v{to}.json` | 必需 | 目标版本完整文件清单，文件名固定 |
+| `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip` | 有新增/变更文件时必需 | 仅当清单 `delta` 非空时存在；内容与 `delta.files` 完全一致 |
+| `SHA256SUMS.txt` | 必需 | 至少包含清单行与 delta 行（如有），以及完整包行；客户端取名称以 `SHA256SUMS` 开头、以 `.txt` 结尾的第一个资产，请只保留一份 |
+| Release tag | 必需 | `v{to}`，如 `v1.5.0`，对应清单中的 `version`（去掉 `v`） |
+
+- 完整包及其**包内 `update-manifest.json`** 是最重要的兜底：Release 缺少清单资产、清单未通过 `SHA256SUMS` 校验、清单没有 `delta`、delta 资产不存在，或本地清单/文件不满足小更新条件时，客户端都会自动改用完整包；切换版本也依赖完整包。
+- 上传前请确认 `SHA256SUMS.txt` 同时包含清单、增量包（如有）和完整包的正确哈希行；校验文件缺少增量包行会导致小更新下载校验失败。不要上传输出目录中残留的旧 manifest 或旧 delta（脚本在没有新增/变更文件时不会生成 delta；若输出目录留有同名旧 delta 会给出提示）。
+
+### 旧版本与首次升级
+
+- v1.5.0 之前的版本（含 1.4.1、1.3.x）没有内置更新器，第一次仍需手动下载并解压 v1.5.0 完整包；从 v1.5.0 开始，后续版本可以在软件内更新。v1.5.0 是首个携带 `update-manifest.json` 的版本，清单 `base` 为 `1.5.0`；之后发布新版本时再用相对 `1.5.0` 的累计增量包。
+- 安装目录没有合法的 `update-manifest.json`（例如首次升级到带清单的版本、文件被删除或损坏、版本或 edition 与当前程序不一致）时，客户端不会使用小更新，而是下载所选版本的完整包；完整包安装完成后会带上新的 `update-manifest.json`，之后的小更新才会生效。
 
 ## 语言和名称对照
 

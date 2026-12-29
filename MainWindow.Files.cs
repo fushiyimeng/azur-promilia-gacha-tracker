@@ -57,7 +57,6 @@ public partial class MainWindow
             previewName = snapshot.Uid is string uid ? Lang.T("导入预览 · UID {0}", UidPrivacy.Display(uid)) : Lang.T("导入预览");
             ApplyHistory(snapshot);
             RefreshAccounts(null, preview: true);
-            CollectionFilter.SelectedIndex = 0;
             Navigate(OverviewPage, OverviewNav);
         }
         catch (Exception error) { ShowFileError(error); }
@@ -123,26 +122,34 @@ public partial class MainWindow
     {
         if (currentSnapshot is null) return;
         var dialog = new SaveFileDialog { Title = Lang.T("导出抽卡记录或完整页面"), FileName = $"{Lang.T("抽卡记录")}{(currentSnapshot.Uid is string uid ? "-" + UidPrivacy.MaskForFile(uid) : "")}",
-            Filter = Lang.T("Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json|高清完整页面|*.png") };
+            Filter = Lang.T("PNG 图片（完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json") };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
             var visibleRows = (RecordTable.ItemsSource as RecordRow[] ?? []);
-            if (dialog.FilterIndex == 5)
+            if (dialog.FilterIndex == 1)
             {
                 if (OverviewPage.Visibility == Visibility.Visible)
                 {
                     double offset = OverviewPage.VerticalOffset;
                     string originalTitle = SourceTitle.Text;
+                    Visibility filterVisibility = PoolAnalysisFilterBar.Visibility;
                     if (currentSnapshot.Uid is string titleUid)
                         SourceTitle.Text = UidPrivacy.SanitizeForExport(originalTitle, titleUid);
                     try
                     {
+                        // The PNG is a clean report of the middle content, without the filter selection controls.
+                        PoolAnalysisFilterBar.Visibility = Visibility.Collapsed;
                         OverviewPage.ScrollToTop();
                         OverviewPage.UpdateLayout();
                         RecordExport.OverviewPng(dialog.FileName, OverviewContent);
                     }
-                    finally { SourceTitle.Text = originalTitle; OverviewPage.ScrollToVerticalOffset(offset); }
+                    finally
+                    {
+                        SourceTitle.Text = originalTitle;
+                        PoolAnalysisFilterBar.Visibility = filterVisibility;
+                        OverviewPage.ScrollToVerticalOffset(offset);
+                    }
                 }
                 else if (RecordsPage.Visibility == Visibility.Visible)
                     RecordExport.RecordsPng(dialog.FileName, visibleRows, (PoolFilter.SelectedItem as PoolScope)?.DisplayName ?? Lang.T("全部卡池"), UidPrivacy.Mask(currentSnapshot.Uid), NameFilter.Text, (StarFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? Lang.T("全部"));
@@ -151,16 +158,17 @@ public partial class MainWindow
             }
             else
             {
+                int format = dialog.FilterIndex - 1;
                 var snapshot = currentSnapshot;
                 if (RecordsPage.Visibility == Visibility.Visible)
                 {
                     var filtered = visibleRows.GroupBy(row => row.Pool).ToDictionary(group => group.Key,
                         group => group.Select(row => new Draw(row.Name, row.Star)).ToArray());
-                    if (filtered.Count == 0 && dialog.FilterIndex == 4)
+                    if (filtered.Count == 0 && format == 4)
                         throw new InvalidOperationException(Lang.T("当前筛选没有可导出的 JSON 记录。"));
                     snapshot = snapshot with { Pools = filtered };
                 }
-                RecordExport.Data(dialog.FileName, dialog.FilterIndex, snapshot,
+                RecordExport.Data(dialog.FileName, format, snapshot,
                     RecordsPage.Visibility == Visibility.Visible ? visibleRows : null);
             }
             MessageBox.Show(this, Lang.T("导出完成。"), Lang.T("导出"));

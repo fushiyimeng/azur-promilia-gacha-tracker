@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     private readonly string profilePath = Path.Combine(AppContext.BaseDirectory, "local-state", "capture-profile.json");
     private readonly string selectedPoolsPath = Path.Combine(AppContext.BaseDirectory, "local-state", "selected-pools.json");
     private readonly Brush selectedBackground = new SolidColorBrush(Color.FromRgb(229, 238, 252));
+    private static readonly Brush FilterSelectedForeground = new SolidColorBrush(Color.FromRgb(36, 95, 196));
+    private static readonly Brush FilterSelectedBorder = new SolidColorBrush(Color.FromRgb(169, 199, 245));
     private History? history;
     private CaptureProfile? defaultProfile;
     private CaptureProfile? captureProfile;
@@ -42,7 +44,10 @@ public partial class MainWindow : Window
     {
         Lang.Initialize();
         UidPrivacy.Initialize();
+        UpdateManager.Initialize();
         InitializeComponent();
+        VersionLabel.Text = "v" + UpdateService.CurrentVersionText;
+        System.Windows.Automation.AutomationProperties.SetName(VersionLabel, Lang.T("当前版本：{0}", UpdateService.CurrentVersionText));
         if (AppMode.NetworkOnly) ApplyNetworkOnlyMode();
         FontFamily = Lang.Font;
         Navigate(OverviewPage, OverviewNav);
@@ -74,6 +79,7 @@ public partial class MainWindow : Window
             networkProgressTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
             networkProgressTimer.Tick += async (_, _) => await RefreshNetworkProgressAsync();
             networkProgressTimer.Start();
+            _ = AutoCheckForUpdatesAsync();
         };
     }
 
@@ -355,10 +361,10 @@ public partial class MainWindow : Window
         ValueTotal.Text = ((long)total * 160).ToString("N0");
         LuckValue.Text = History.Luck(total, gold, expected);
         LuckValue.ToolTip = Lang.T("按卡池综合五星概率估算期望 {0:F1} 金，实际获得 {1} 金。欧皇降世为实际达到期望的 145% 或以上。", expected, gold);
-        PoolList.ItemsSource = pools;
         PoolScope[] scopes = [new(Lang.T("全部卡池"), pools), .. pools.Select(pool => new PoolScope(pool.Name, [pool]))];
         SetPoolScopes(PoolFilter, scopes);
-        SetPoolScopes(CollectionFilter, scopes);
+        RefreshCollection(pools);
+        BuildAnalysisFilters(scopes);
         SourceStatus.Text = total > 0 ? Lang.T("已加载") : Lang.T("暂无记录");
         SourceTitle.Text = previewName ?? (snapshot.Uid is string uid ? Lang.T("本地账号 UID {0}", UidPrivacy.Display(uid)) : total > 0 ? Lang.T("本地历史记录") : Lang.T("导入 JSON 或开始采集"));
         string date = snapshot.CapturedAt == default ? Lang.T("本地 JSON 数据") : $"{snapshot.CapturedAt.ToLocalTime():yyyy-MM-dd HH:mm:ss}";
@@ -372,13 +378,52 @@ public partial class MainWindow : Window
         filter.SelectedItem = scopes.FirstOrDefault(scope => scope.Name == selected) ?? scopes[0];
     }
 
-    private void FilterCollection(object sender, SelectionChangedEventArgs e)
+    private void RefreshCollection(PoolView[] pools)
     {
-        if (CollectionFilter.SelectedItem is not PoolScope scope || history is null) return;
-        int gold = scope.Pools.Sum(pool => pool.GoldCount);
-        int limited = scope.Pools.Where(pool => pool.Type.EndsWith("_limited", StringComparison.Ordinal)).Sum(pool => pool.GoldCount);
+        int gold = pools.Sum(pool => pool.GoldCount);
+        int limited = pools.Where(pool => pool.Type.EndsWith("_limited", StringComparison.Ordinal)).Sum(pool => pool.GoldCount);
         CollectionSummary.Text = gold == 0 ? Lang.T("暂无五星") : Lang.T("共 {0} 金 · 限定池 {1} 金 · 其他池 {2} 金", gold, limited, gold - limited);
-        CollectionList.ItemsSource = history.Collection(scope.Pools);
+        CollectionList.ItemsSource = history!.Collection(pools);
+    }
+
+    private void BuildAnalysisFilters(PoolScope[] scopes)
+    {
+        PoolAnalysisFilterBar.Children.Clear();
+        foreach (PoolScope scope in scopes)
+        {
+            var button = new Button
+            {
+                Content = scope.DisplayName,
+                Tag = scope,
+                Style = (Style)Resources["PoolFilterButton"]
+            };
+            button.Click += (_, _) => SelectAnalysisScope(scope);
+            PoolAnalysisFilterBar.Children.Add(button);
+        }
+        SelectAnalysisScope(scopes[0]);
+    }
+
+    private void SelectAnalysisScope(PoolScope scope)
+    {
+        PoolList.ItemsSource = scope.Pools;
+        foreach (Button button in PoolAnalysisFilterBar.Children)
+        {
+            bool active = ReferenceEquals(button.Tag, scope);
+            if (active)
+            {
+                button.Background = selectedBackground;
+                button.Foreground = FilterSelectedForeground;
+                button.BorderBrush = FilterSelectedBorder;
+                button.FontWeight = FontWeights.SemiBold;
+            }
+            else
+            {
+                button.ClearValue(Control.BackgroundProperty);
+                button.ClearValue(Control.ForegroundProperty);
+                button.ClearValue(Control.BorderBrushProperty);
+                button.ClearValue(Control.FontWeightProperty);
+            }
+        }
     }
 
     private void ShowArtwork(object sender, RoutedEventArgs e)
@@ -412,7 +457,7 @@ public partial class MainWindow : Window
 
     private void ShowCollectionRecords(object sender, RoutedEventArgs e)
     {
-        PoolFilter.SelectedItem = CollectionFilter.SelectedItem;
+        if (PoolFilter.Items.Count > 0) PoolFilter.SelectedIndex = 0;
         OpenRecordPage();
     }
 
@@ -701,6 +746,13 @@ public partial class MainWindow : Window
     {
         networkProgressTimer?.Stop();
         networkCapture?.Stop();
+        if (UpdateManager.Phase == UpdatePhase.Applying)
+        {
+            UpdateManager.CancelForExit();
+            ReleaseOcrSession();
+            return;
+        }
+        UpdateManager.CancelForExit();
         if (cancellation is null)
         {
             ReleaseOcrSession();

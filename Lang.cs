@@ -127,6 +127,20 @@ public partial class MainWindow
             developer.Click += (_, _) => EditCaptureProfile(dialog, e);
             panel.Children.Add(developer);
         }
+        panel.Children.Add(new TextBlock
+        {
+            Text = Lang.T("当前版本：{0}（{1}）", UpdateService.CurrentVersionText, Lang.T(UpdateService.EditionName(UpdateService.Edition))),
+            Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), FontSize = 12,
+            Margin = new Thickness(0, 2, 0, 6)
+        });
+        var updateButton = new Button
+        {
+            Content = Lang.T("检查更新"), Padding = new Thickness(10, 8, 10, 8),
+            HorizontalAlignment = HorizontalAlignment.Left
+        };
+        bool openUpdates = false;
+        updateButton.Click += (_, _) => { openUpdates = true; dialog.Close(); };
+        panel.Children.Add(updateButton);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0,22,0,0) };
         var save = new Button { Content = Lang.T("保存"), IsDefault = true, Style = (Style)Resources["Primary"] };
@@ -135,7 +149,11 @@ public partial class MainWindow
         actions.Children.Add(save);
         panel.Children.Add(actions);
         save.Click += (_, _) => dialog.DialogResult = true;
-        if (dialog.ShowDialog() != true) return;
+        if (dialog.ShowDialog() != true)
+        {
+            if (openUpdates) ShowUpdateWindow();
+            return;
+        }
         var oldGame = Lang.Game;
         try
         {

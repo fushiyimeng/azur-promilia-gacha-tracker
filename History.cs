@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -19,7 +21,11 @@ internal sealed record CollectionItem(string Name, int Count, ImageSource? Portr
     public bool HasArt => ArtPath is not null;
 }
 
-internal sealed record ChartRow(string Label, string Initial, ImageSource? Portrait, double Portion, Brush Color);
+internal sealed record ChartRow(string Label, string Initial, ImageSource? Portrait, double Portion, Brush Color,
+    string? Tag = null, Brush? TagBrush = null, double TagReserve = 0)
+{
+    public bool HasTag => !string.IsNullOrEmpty(Tag);
+}
 internal sealed record PoolView(string Name, string Type, Draw[] Draws, int GoldCount, int CompletedPulls, double ExpectedGold, ChartRow[] Rows)
 {
     public string DisplayName => Lang.T(Name);
@@ -43,6 +49,8 @@ internal sealed class History
     private static readonly Brush ShortRound = FrozenBrush(107, 195, 161);
     private static readonly Brush MidRound = FrozenBrush(236, 195, 96);
     private static readonly Brush LongRound = FrozenBrush(239, 138, 146);
+    private static readonly Brush LuckyTag = FrozenBrush(46, 125, 91);
+    private static readonly Brush UnluckyTag = FrozenBrush(178, 58, 72);
     private readonly string bundled;
     private readonly string resources;
     private readonly string currentFile;
@@ -237,23 +245,45 @@ internal sealed class History
         }
         int scale = Math.Max(rule.Pity.Limit, current);
         foreach (var round in rounds) scale = Math.Max(scale, round.Count);
+        double tagReserve = TagReserveWidth();
         var rows = new List<ChartRow>();
         if (draws.Length > 0)
         {
-            rows.Add(MakeRow(null, current, scale));
+            rows.Add(MakeRow(null, current, scale, rule.Pity.Limit, tagReserve));
             for (int i = rounds.Count - 1; i >= 0; i--)
-                rows.Add(MakeRow(rounds[i].Name, rounds[i].Count, scale));
+                rows.Add(MakeRow(rounds[i].Name, rounds[i].Count, scale, rule.Pity.Limit, tagReserve));
         }
         return new PoolView(name, rule.Type, draws, rounds.Count, rounds.Sum(round => round.Count), draws.Length * rule.Pity.Rate, rows.ToArray());
     }
 
-    private ChartRow MakeRow(string? name, int pulls, int scale)
+    private ChartRow MakeRow(string? name, int pulls, int scale, int hardPity, double tagReserve)
     {
         ImageSource? portrait = name is null ? null : Portrait(name);
         string label = name is null ? Lang.T("已垫 {0} 抽", pulls) : Lang.T("{0} · {1} 抽", Lang.Item(name), pulls);
         Brush color = pulls <= 30 ? ShortRound : pulls <= 60 ? MidRound : LongRound;
-        return new ChartRow(label, portrait is null ? name?[..1] ?? "?" : "", portrait, (double)pulls / scale, color);
+        string? tag = null;
+        Brush? tagBrush = null;
+        if (name is not null)
+        {
+            if (pulls <= 20) { tag = Lang.T("超欧"); tagBrush = LuckyTag; }
+            else if (pulls >= hardPity - 10) { tag = Lang.T("超非"); tagBrush = UnluckyTag; }
+            else if (pulls <= 30) { tag = Lang.T("欧"); tagBrush = LuckyTag; }
+            else if (pulls > 60) { tag = Lang.T("非"); tagBrush = UnluckyTag; }
+        }
+        return new ChartRow(label, portrait is null ? name?[..1] ?? "?" : "", portrait, (double)pulls / scale, color, tag, tagBrush, tagReserve);
     }
+
+    private static double TagReserveWidth()
+    {
+        double widest = 0;
+        foreach (string text in new[] { Lang.T("超欧"), Lang.T("超非"), Lang.T("欧"), Lang.T("非") })
+            widest = Math.Max(widest, MeasureTag(text));
+        return Math.Max(36, Math.Ceiling(widest) + 16);
+    }
+
+    private static double MeasureTag(string text) => new FormattedText(text, CultureInfo.CurrentCulture,
+        FlowDirection.LeftToRight, new Typeface(Lang.Font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+        12, Brushes.Black, 1.0).Width;
 
     private ImageSource? Portrait(string name)
     {
