@@ -27,6 +27,12 @@ close_handle = bind(kernel32, "CloseHandle", wintypes.BOOL, wintypes.HANDLE)
 set_cursor = bind(user32, "SetCursorPos", wintypes.BOOL, ctypes.c_int, ctypes.c_int)
 
 
+def enable_dpi_awareness():
+    # Match MSS physical pixels even when the game is on a mixed-DPI monitor.
+    if not user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+        user32.SetProcessDPIAware()
+
+
 # Mirrors GameProcessDetector in the C# updater: regional clients may use different executable names.
 HELPER_TOKENS = (
     "launcher", "gamelauncher", "updater", "installer", "uninstall", "modmanager",
