@@ -27,7 +27,7 @@ public partial class MainWindow
             await Task.Delay(2500);
             if (cancellation is not null || UpdateManager.IsBusy || UpdateManager.Latest is not null) return;
             if (!await UpdateManager.CheckLatestAsync()) return;
-            if (UpdateManager.Latest?.IsNewer == true) ShowUpdateWindow(checkLatest: false);
+            if (UpdateManager.Latest?.IsNewer == true || UpdateManager.CurrentPlan is not null) ShowUpdateWindow(checkLatest: false);
         }
         catch (Exception) { }
     }

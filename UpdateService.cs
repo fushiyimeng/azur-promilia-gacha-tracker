@@ -33,6 +33,9 @@ internal sealed record UpdateManifest(
     [property: JsonPropertyName("version")] string Version,
     [property: JsonPropertyName("edition")] string Edition,
     [property: JsonPropertyName("base")] string BaseVersion,
+    [property: JsonPropertyName("revision")] int Revision,
+    [property: JsonPropertyName("fixes")] IReadOnlyList<string>? Fixes,
+    [property: JsonPropertyName("features")] IReadOnlyList<string>? Features,
     [property: JsonPropertyName("files")] IReadOnlyList<UpdateManifestFile> Files,
     [property: JsonPropertyName("delta")] UpdateManifestDelta? Delta);
 
@@ -50,6 +53,7 @@ internal static class UpdateService
     private const string DefaultApiUrl = "https://api.github.com/repos/fushiyimeng/azur-promilia-gacha-tracker/releases/latest";
     internal const string InstalledManifestName = "update-manifest.json";
     private const int ManifestFormat = 1;
+    private static int installedRevisionCache = -1;
     private static string ApiUrl => Environment.GetEnvironmentVariable("GACHA_UPDATE_API") is { Length: > 0 } url ? url : DefaultApiUrl;
     private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private static readonly JsonSerializerOptions ManifestJson = new()
@@ -93,6 +97,17 @@ internal static class UpdateService
     internal static string EditionName(string edition) => EditionChoices.FirstOrDefault(e => e.Id == edition).LabelKey ?? edition;
 
     internal static string InstalledManifestPath => Path.Combine(AppContext.BaseDirectory, InstalledManifestName);
+
+    /// <summary>Older manifests (v1.5.0) have no revision field; treat them as revision 1.</summary>
+    internal static int RevisionOf(UpdateManifest manifest) => Math.Max(1, manifest.Revision);
+
+    internal static int InstalledRevision()
+    {
+        if (installedRevisionCache >= 0) return installedRevisionCache;
+        UpdateManifest? installed = ReadInstalledManifest();
+        installedRevisionCache = installed is not null && IsValidInstalledManifest(installed) ? RevisionOf(installed) : 1;
+        return installedRevisionCache;
+    }
 
     internal static async Task<ReleaseInfo?> CheckLatestAsync(CancellationToken cancellationToken = default)
     {
@@ -157,9 +172,16 @@ internal static class UpdateService
 
     internal static async Task<UpdatePlan?> BuildCurrentEditionPlanAsync(ReleaseInfo release, CancellationToken cancellationToken)
     {
-        if (!release.IsNewer) return null;
-        UpdatePlan? full = GetFullPlan(release, Edition);
-        if (full is null) return null;
+        bool newer = release.IsNewer;
+        bool sameVersion = release.Version.CompareTo(CurrentVersion) == 0;
+        if (!newer && !sameVersion) return null;
+
+        UpdateAsset? fullAsset = FindFullAsset(release, Edition);
+        UpdatePlan? full = newer && fullAsset is not null
+            ? new UpdatePlan(release, Edition, UpdatePlanKind.Full, fullAsset, release.ChecksumUrl)
+            : null;
+        if (newer && full is null) return null;
+
         UpdateAsset? manifestAsset = FindManifestAsset(release, Edition);
         if (manifestAsset is null) return full;
         UpdateManifest? manifest;
@@ -176,14 +198,24 @@ internal static class UpdateService
             return full;
         }
         if (manifest is null || !IsValidTargetManifest(manifest, release.VersionText, Edition)) return full;
-        if (manifest.Delta is null) return full;
-        if (!TryParseVersion(manifest.Version, out Version targetVersion) || targetVersion.Major != CurrentVersion.Major) return full;
-        if (!TryParseVersion(manifest.BaseVersion, out Version baseVersion) || CurrentVersion < baseVersion) return full;
+
+        UpdatePlan? fullWithNotes = full is null ? null : full with { Manifest = manifest };
+        UpdatePlan? sameFull = sameVersion && fullAsset is not null
+            ? new UpdatePlan(release, Edition, UpdatePlanKind.Full, fullAsset, release.ChecksumUrl, manifest)
+            : null;
+        UpdatePlan? fallback = newer ? fullWithNotes : sameFull;
+
         UpdateManifest? installed = ReadInstalledManifest();
-        if (installed is null || !IsValidInstalledManifest(installed) || installed.Version != CurrentVersionText
-            || installed.Edition != Edition) return full;
+        bool installedValid = installed is not null && IsValidInstalledManifest(installed)
+            && installed.Version == CurrentVersionText && installed.Edition == Edition;
+        // Same-version updates are only for a strictly newer manifest revision (hotfix/content update).
+        if (sameVersion && (!installedValid || RevisionOf(manifest) <= RevisionOf(installed!))) return null;
+        if (manifest.Delta is null) return fallback;
+        if (!TryParseVersion(manifest.Version, out Version targetVersion) || targetVersion.Major != CurrentVersion.Major) return fallback;
+        if (!TryParseVersion(manifest.BaseVersion, out Version baseVersion) || CurrentVersion < baseVersion) return fallback;
+        if (!installedValid) return fallback;
         UpdateAsset? deltaAsset = FindDeltaAsset(release, manifest.Delta);
-        if (deltaAsset is null) return full;
+        if (deltaAsset is null) return fallback;
         int? fileCount;
         try
         {
@@ -191,13 +223,13 @@ internal static class UpdateService
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return full;
+            return fallback;
         }
         catch (Exception error) when (error is not OperationCanceledException)
         {
-            return full;
+            return fallback;
         }
-        if (fileCount is null) return full;
+        if (fileCount is null) return fallback;
         return new UpdatePlan(release, Edition, UpdatePlanKind.Delta, deltaAsset, release.ChecksumUrl, manifest, fileCount.Value);
     }
 
@@ -282,11 +314,13 @@ internal static class UpdateService
     private static bool IsValidTargetManifest(UpdateManifest? manifest, string version, string edition)
     {
         if (manifest is null || manifest.Format != ManifestFormat) return false;
+        if (manifest.Revision < 0) return false;
         if (!string.Equals(manifest.Version, version, StringComparison.Ordinal)) return false;
         if (!string.Equals(manifest.Edition, edition, StringComparison.Ordinal)) return false;
         if (!TryParseVersion(manifest.BaseVersion, out Version baseVersion) || !TryParseVersion(manifest.Version, out Version targetVersion)
             || baseVersion > targetVersion) return false;
         if (!TryValidateFiles(manifest.Files, out HashSet<string> paths)) return false;
+        if (!TryValidateNotes(manifest.Fixes) || !TryValidateNotes(manifest.Features)) return false;
         if (manifest.Delta is null) return true;
         if (string.IsNullOrWhiteSpace(manifest.Delta.Asset) || manifest.Delta.Asset.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
             || !manifest.Delta.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return false;
@@ -326,6 +360,9 @@ internal static class UpdateService
             if (!Uri.IsHexDigit(ch)) return false;
         return true;
     }
+
+    private static bool TryValidateNotes(IReadOnlyList<string>? notes) =>
+        notes is null || notes.All(note => !string.IsNullOrWhiteSpace(note));
 
     private static bool IsSafeManagedPath(string? path)
     {

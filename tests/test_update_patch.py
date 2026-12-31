@@ -139,6 +139,22 @@ class UpdatePackagingTests(unittest.TestCase):
         new_root = self.make("new", {"GachaDesktop.exe": b"exe-new", "x.txt": b"same"})
         return old_root, new_root
 
+    def _write_changes(
+        self,
+        name: str,
+        *,
+        fixes: list[str] | None = None,
+        features: list[str] | None = None,
+    ) -> Path:
+        payload: dict[str, object] = {}
+        if fixes is not None:
+            payload["fixes"] = fixes
+        if features is not None:
+            payload["features"] = features
+        path = self.tmp / name
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return path
+
     def test_manifest_and_delta_content(self) -> None:
         base = base_fixture()
         target = target_fixture()
@@ -174,11 +190,17 @@ class UpdatePackagingTests(unittest.TestCase):
         delta_path = out / DELTA_NAME
         self.assertEqual(sorted(path.name for path in out.iterdir()), sorted([MANIFEST_NAME, DELTA_NAME]))
         manifest = read_manifest(manifest_path)
-        self.assertEqual(list(manifest), ["format", "version", "edition", "base", "files", "delta"])
+        self.assertEqual(
+            list(manifest),
+            ["format", "version", "edition", "base", "revision", "fixes", "features", "files", "delta"],
+        )
         self.assertEqual(manifest["format"], 1)
         self.assertEqual(manifest["version"], "1.5.0")
         self.assertEqual(manifest["edition"], "lite")
         self.assertEqual(manifest["base"], "1.4.1")
+        self.assertEqual(manifest["revision"], 1)
+        self.assertEqual(manifest["fixes"], [])
+        self.assertEqual(manifest["features"], [])
         self.assertEqual([item["path"] for item in manifest["files"]], expected_files)
         for item in manifest["files"]:
             self.assertEqual(list(item), ["path", "sha256", "size"])
@@ -721,6 +743,353 @@ class UpdatePackagingTests(unittest.TestCase):
             results.append((manifest_path.read_bytes(), delta_path.read_bytes()))
         self.assertEqual(results[0], results[1])
 
+    def test_revision_1_embeds_changes_and_keeps_legacy_delta_name(self) -> None:
+        old_root, new_root = self._simple_packages()
+        changes = self._write_changes(
+            "changes.json",
+            fixes=["修复问题一", "修复问题二"],
+            features=["新增功能甲"],
+        )
+        self.assertEqual(make_update_patch.delta_filename("lite", "1.4.1", "1.5.0"), DELTA_NAME)
+        self.assertEqual(
+            make_update_patch.delta_filename("lite", "1.4.1", "1.5.0", revision=2),
+            "GachaDesktop-delta-lite-from-1.4.1-to-1.5.0-r2.zip",
+        )
+        outputs = []
+        for out_name, extra in (("dist-default", []), ("dist-explicit", ["--revision", "1"])):
+            out = self.tmp / out_name
+            proc = self.cli(
+                "--old", old_root,
+                "--new", new_root,
+                "--edition", "lite",
+                "--from-version", "1.4.1",
+                "--to-version", "1.5.0",
+                "--changes-file", changes,
+                "--output-dir", out,
+                *extra,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            manifest_path = out / MANIFEST_NAME
+            delta_path = out / DELTA_NAME
+            self.assertEqual(sorted(path.name for path in out.iterdir()), sorted([MANIFEST_NAME, DELTA_NAME]))
+            self.assertFalse((out / "GachaDesktop-delta-lite-from-1.4.1-to-1.5.0-r1.zip").exists())
+            manifest = read_manifest(manifest_path)
+            self.assertEqual(
+                list(manifest),
+                ["format", "version", "edition", "base", "revision", "fixes", "features", "files", "delta"],
+            )
+            self.assertEqual(manifest["revision"], 1)
+            self.assertEqual(manifest["fixes"], ["修复问题一", "修复问题二"])
+            self.assertEqual(manifest["features"], ["新增功能甲"])
+            self.assertEqual(manifest["delta"]["asset"], DELTA_NAME)
+            self.assertEqual(manifest["delta"]["files"], ["GachaDesktop.exe"])
+            outputs.append((manifest_path.read_bytes(), delta_path.read_bytes()))
+        self.assertEqual(outputs[0], outputs[1])
+
+    def test_hotfix_revision_2_same_version_base_equals_to(self) -> None:
+        base = {
+            "GachaDesktop.exe": b"1.5.1-old-exe",
+            "Start.cmd": b"start",
+            "resources/立绘/修复.png": "旧修复".encode("utf-8"),
+            "removed.txt": b"removed",
+            "local-state/settings.json": b"state",
+            "collector/local_mitm_error.log": b"old-log",
+        }
+        target = {
+            "GachaDesktop.exe": b"1.5.1-hotfix-exe",
+            "Start.cmd": b"start",
+            "resources/立绘/修复.png": "新修复".encode("utf-8"),
+            "new-file.txt": b"new-file",
+            "local-state/settings.json": b"state",
+            "collector/local_mitm_error.log": b"new-log",
+        }
+        old_root = self.make("old", base)
+        new_root = self.make("new", target)
+        changes = self._write_changes(
+            "changes.json",
+            fixes=["修复启动崩溃", "修复立绘显示"],
+            features=["新增诊断信息"],
+        )
+        out = self.tmp / "dist"
+        out.mkdir()
+        manifest_name = "GachaDesktop-manifest-lite-v1.5.1.json"
+        delta_name = "GachaDesktop-delta-lite-from-1.5.1-to-1.5.1-r2.zip"
+        other_full = "a" * 64 + "  GachaDesktop-win-x64-lite-1.5.1.zip"
+        old_delta_line = "b" * 64 + "  GachaDesktop-delta-lite-from-1.5.0-to-1.5.1.zip"
+        comment = "# release checksums"
+        sums = out / "SHA256SUMS.txt"
+        sums.write_bytes(("\ufeff" + "\r\n".join([comment, other_full, old_delta_line]) + "\r\n").encode("utf-8"))
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.5.1",
+            "--to-version", "1.5.1",
+            "--revision", "2",
+            "--changes-file", changes,
+            "--output-dir", out,
+            "--write-manifest",
+            "--sha256sums", sums,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        manifest_path = out / manifest_name
+        delta_path = out / delta_name
+        self.assertEqual(sorted(path.name for path in out.iterdir()), sorted([manifest_name, delta_name, sums.name]))
+        self.assertFalse((out / "GachaDesktop-delta-lite-from-1.5.1-to-1.5.1.zip").exists())
+        manifest = read_manifest(manifest_path)
+        self.assertEqual(
+            list(manifest),
+            ["format", "version", "edition", "base", "revision", "fixes", "features", "files", "delta"],
+        )
+        self.assertEqual(manifest["format"], 1)
+        self.assertEqual(manifest["version"], "1.5.1")
+        self.assertEqual(manifest["edition"], "lite")
+        self.assertEqual(manifest["base"], "1.5.1")
+        self.assertEqual(manifest["revision"], 2)
+        self.assertEqual(manifest["fixes"], ["修复启动崩溃", "修复立绘显示"])
+        self.assertEqual(manifest["features"], ["新增诊断信息"])
+        expected_files = sorted(included(target))
+        expected_delta = sorted(["GachaDesktop.exe", "new-file.txt", "resources/立绘/修复.png"])
+        self.assertEqual([item["path"] for item in manifest["files"]], expected_files)
+        self.assertEqual(manifest["delta"]["asset"], delta_name)
+        self.assertEqual(manifest["delta"]["files"], expected_delta)
+        self.assertNotIn("Start.cmd", manifest["delta"]["files"])
+        self.assertNotIn("removed.txt", manifest["delta"]["files"])
+        self.assertNotIn("removed.txt", expected_files)
+        for excluded in ("local-state/settings.json", "collector/local_mitm_error.log", "update-manifest.json"):
+            self.assertNotIn(excluded, expected_files)
+            self.assertNotIn(excluded, manifest["delta"]["files"])
+        with zipfile.ZipFile(delta_path) as archive:
+            self.assertEqual(archive.namelist(), [f"files/{path}" for path in expected_delta])
+            self.assertEqual(archive.read("files/GachaDesktop.exe"), target["GachaDesktop.exe"])
+            self.assertEqual(archive.read("files/new-file.txt"), target["new-file.txt"])
+        package_manifest = new_root / "update-manifest.json"
+        self.assertTrue(package_manifest.is_file())
+        self.assertEqual(package_manifest.read_bytes(), manifest_path.read_bytes())
+        embedded = read_manifest(package_manifest)
+        self.assertEqual(embedded["revision"], 2)
+        self.assertEqual(embedded["fixes"], ["修复启动崩溃", "修复立绘显示"])
+        self.assertEqual(embedded["features"], ["新增诊断信息"])
+        self.assertEqual(embedded["files"], manifest["files"])
+        self.assertEqual(embedded["delta"], manifest["delta"])
+        self.assertEqual(make_update_patch.verify_outputs(manifest_path, manifest, delta_path), manifest)
+        manifest_digest = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+        delta_digest = hashlib.sha256(delta_path.read_bytes()).hexdigest()
+        raw = sums.read_bytes()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+        lines = raw.decode("utf-8").split("\r\n")
+        self.assertEqual(lines[0], comment)
+        self.assertEqual(lines[1], other_full)
+        self.assertEqual(lines[2], old_delta_line)
+        self.assertEqual(lines[3], f"{manifest_digest}  {manifest_name}")
+        self.assertEqual(lines[4], f"{delta_digest}  {delta_name}")
+        self.assertEqual(lines[5], "")
+        self.assertEqual(raw.decode("utf-8").count(delta_name), 1)
+
+    def test_revision_2_cumulative_delta_with_older_base(self) -> None:
+        base = {
+            "GachaDesktop.exe": b"1.5.0-exe",
+            "a.txt": b"a",
+            "resources/立绘/角色.png": b"old",
+        }
+        target = {
+            "GachaDesktop.exe": b"1.5.1-exe",
+            "a.txt": b"a",
+            "resources/立绘/角色.png": b"new",
+            "b.txt": b"b",
+        }
+        old_root = self.make("old", base)
+        new_root = self.make("new", target)
+        changes = self._write_changes("changes.json", fixes=["累计修复"])
+        out = self.tmp / "dist"
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.5.0",
+            "--to-version", "1.5.1",
+            "--revision", "2",
+            "--changes-file", changes,
+            "--output-dir", out,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        manifest_path = out / "GachaDesktop-manifest-lite-v1.5.1.json"
+        delta_path = out / "GachaDesktop-delta-lite-from-1.5.0-to-1.5.1-r2.zip"
+        self.assertEqual(sorted(path.name for path in out.iterdir()), sorted([manifest_path.name, delta_path.name]))
+        manifest = read_manifest(manifest_path)
+        self.assertEqual(manifest["base"], "1.5.0")
+        self.assertEqual(manifest["version"], "1.5.1")
+        self.assertEqual(manifest["revision"], 2)
+        self.assertEqual(manifest["fixes"], ["累计修复"])
+        self.assertEqual(manifest["features"], [])
+        expected_delta = sorted(["GachaDesktop.exe", "b.txt", "resources/立绘/角色.png"])
+        self.assertEqual(manifest["delta"]["asset"], delta_path.name)
+        self.assertEqual(manifest["delta"]["files"], expected_delta)
+        self.assertNotIn("a.txt", manifest["delta"]["files"])
+        with zipfile.ZipFile(delta_path) as archive:
+            self.assertEqual(archive.namelist(), [f"files/{path}" for path in expected_delta])
+
+    def test_revision_gt1_rejections_leave_no_artifacts(self) -> None:
+        old_root = self.make("old", {"GachaDesktop.exe": b"old", "same.txt": b"same", "deleted.txt": b"bye"})
+        new_root = self.make("new", {"GachaDesktop.exe": b"new", "same.txt": b"same"})
+        same_old = self.make("same-old", {"GachaDesktop.exe": b"new", "same.txt": b"same"})
+        deletion_old = self.make("deletion-old", {"GachaDesktop.exe": b"same", "same.txt": b"same", "deleted.txt": b"bye"})
+        deletion_new = self.make("deletion-new", {"GachaDesktop.exe": b"same", "same.txt": b"same"})
+        changes = self._write_changes("changes.json", fixes=["修复"])
+        empty_changes = self._write_changes("empty-changes.json")
+        cases = [
+            ("no changes file", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "2"]),
+            ("empty changes", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "2", "--changes-file", empty_changes]),
+            ("no old", ["--new", new_root, "--edition", "lite", "--to-version", "1.5.0", "--revision", "2", "--changes-file", changes]),
+            ("no changed files", ["--old", same_old, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "2", "--changes-file", changes]),
+            ("deletion only", ["--old", deletion_old, "--new", deletion_new, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "2", "--changes-file", changes]),
+            ("revision zero", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "0", "--changes-file", changes]),
+            ("revision negative", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision=-1", "--changes-file", changes]),
+            ("revision not integer", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "abc", "--changes-file", changes]),
+            ("revision float", ["--old", old_root, "--new", new_root, "--edition", "lite", "--from-version", "1.4.1", "--to-version", "1.5.0", "--revision", "1.5", "--changes-file", changes]),
+        ]
+        for index, (label, args) in enumerate(cases):
+            with self.subTest(label=label):
+                out = self.tmp / f"out-reject-{index}"
+                proc = self.cli(*args, "--output-dir", out)
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertRegex(proc.stderr, "[\u4e00-\u9fff]")
+                self.assertFalse(out.exists())
+
+    def test_changes_file_validation_and_partial_defaults(self) -> None:
+        old_root, new_root = self._simple_packages()
+        empty_valid = self._write_changes("empty-valid.json")
+        out_empty = self.tmp / "dist-empty-changes"
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.4.1",
+            "--to-version", "1.5.0",
+            "--changes-file", empty_valid,
+            "--output-dir", out_empty,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        manifest_empty = read_manifest(out_empty / MANIFEST_NAME)
+        self.assertEqual(manifest_empty["fixes"], [])
+        self.assertEqual(manifest_empty["features"], [])
+        partial = self._write_changes("partial.json", features=["仅功能说明"])
+        out = self.tmp / "dist-partial"
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.4.1",
+            "--to-version", "1.5.0",
+            "--changes-file", partial,
+            "--output-dir", out,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        manifest = read_manifest(out / MANIFEST_NAME)
+        self.assertEqual(manifest["fixes"], [])
+        self.assertEqual(manifest["features"], ["仅功能说明"])
+        self.assertEqual(manifest["delta"]["asset"], DELTA_NAME)
+        bad_files = {
+            "malformed.json": "{",
+            "list.json": "[]",
+            "unknown.json": json.dumps({"fixes": ["ok"], "other": ["x"]}),
+            "not-list.json": json.dumps({"fixes": "not-list"}),
+            "empty-item.json": json.dumps({"fixes": [""]}),
+            "space-item.json": json.dumps({"features": ["   "]}),
+            "non-string.json": json.dumps({"features": [123]}),
+            "null-field.json": json.dumps({"fixes": None}),
+        }
+        for index, (filename, text) in enumerate(bad_files.items()):
+            with self.subTest(filename=filename):
+                path = self.tmp / filename
+                path.write_text(text, encoding="utf-8")
+                out_bad = self.tmp / f"out-changes-{index}"
+                proc = self.cli(
+                    "--old", old_root,
+                    "--new", new_root,
+                    "--edition", "lite",
+                    "--from-version", "1.4.1",
+                    "--to-version", "1.5.0",
+                    "--changes-file", path,
+                    "--output-dir", out_bad,
+                )
+                self.assertNotEqual(proc.returncode, 0, proc.stdout)
+                self.assertRegex(proc.stderr, "[\u4e00-\u9fff]")
+                self.assertFalse(out_bad.exists())
+        missing_out = self.tmp / "out-changes-missing"
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.4.1",
+            "--to-version", "1.5.0",
+            "--changes-file", self.tmp / "missing-changes.json",
+            "--output-dir", missing_out,
+        )
+        self.assertNotEqual(proc.returncode, 0, proc.stdout)
+        self.assertRegex(proc.stderr, "[\u4e00-\u9fff]")
+        self.assertFalse(missing_out.exists())
+
+    def test_manifest_schema_revision_validation(self) -> None:
+        old_root, new_root = self._simple_packages()
+        out = self.tmp / "dist"
+        proc = self.cli(
+            "--old", old_root,
+            "--new", new_root,
+            "--edition", "lite",
+            "--from-version", "1.4.1",
+            "--to-version", "1.5.0",
+            "--output-dir", out,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        manifest = read_manifest(out / MANIFEST_NAME)
+        self.assertEqual(make_update_patch.validate_manifest(manifest), manifest)
+        for bad_revision in (0, -1, True, "2", 1.0, None):
+            with self.subTest(bad_revision=bad_revision):
+                bad = json.loads(json.dumps(manifest))
+                bad["revision"] = bad_revision
+                with self.assertRaises(make_update_patch.PatchError):
+                    make_update_patch.validate_manifest(bad)
+        for key, value in (("fixes", "not-list"), ("fixes", [""]), ("fixes", ["  "]), ("features", [123]), ("features", [None])):
+            with self.subTest(key=key, value=value):
+                bad = json.loads(json.dumps(manifest))
+                bad[key] = value
+                with self.assertRaises(make_update_patch.PatchError):
+                    make_update_patch.validate_manifest(bad)
+        hotfix = json.loads(json.dumps(manifest))
+        hotfix["revision"] = 2
+        hotfix["fixes"] = ["热修说明"]
+        hotfix["features"] = []
+        hotfix["delta"]["asset"] = make_update_patch.delta_filename("lite", hotfix["base"], hotfix["version"], 2)
+        self.assertEqual(make_update_patch.validate_manifest(hotfix), hotfix)
+        bad = json.loads(json.dumps(hotfix))
+        bad["fixes"] = []
+        bad["features"] = []
+        with self.assertRaises(make_update_patch.PatchError):
+            make_update_patch.validate_manifest(bad)
+        bad = json.loads(json.dumps(hotfix))
+        bad["delta"] = None
+        with self.assertRaises(make_update_patch.PatchError):
+            make_update_patch.validate_manifest(bad)
+        bad = json.loads(json.dumps(hotfix))
+        bad["delta"]["asset"] = DELTA_NAME
+        with self.assertRaises(make_update_patch.PatchError):
+            make_update_patch.validate_manifest(bad)
+        bad = json.loads(json.dumps(manifest))
+        bad["delta"]["asset"] = make_update_patch.delta_filename("lite", bad["base"], bad["version"], 2)
+        with self.assertRaises(make_update_patch.PatchError):
+            make_update_patch.validate_manifest(bad)
+        self.assertEqual(
+            make_update_patch.delta_filename("lite", "1.5.1", "1.5.1", revision=2),
+            "GachaDesktop-delta-lite-from-1.5.1-to-1.5.1-r2.zip",
+        )
+        self.assertEqual(
+            make_update_patch.delta_filename("full", "1.4.1", "1.5.0", revision=10),
+            "GachaDesktop-delta-full-from-1.4.1-to-1.5.0-r10.zip",
+        )
+        with self.assertRaises(make_update_patch.PatchError):
+            make_update_patch.delta_filename("lite", "1.4.1", "1.5.0", revision=0)
+
     def test_help_lists_required_options(self) -> None:
         proc = self.cli("--help")
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -733,6 +1102,8 @@ class UpdatePackagingTests(unittest.TestCase):
             "--output-dir",
             "--sha256sums",
             "--write-manifest",
+            "--revision",
+            "--changes-file",
         ):
             self.assertIn(option, proc.stdout)
         self.assertRegex(proc.stdout, "[\u4e00-\u9fff]")

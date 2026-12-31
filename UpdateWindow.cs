@@ -13,6 +13,7 @@ internal sealed class UpdateWindow : Window
     private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(40, 101, 200));
     private static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(179, 38, 30));
     private static readonly Brush CardBrush = new SolidColorBrush(Color.FromRgb(244, 247, 251));
+    private static readonly Brush NoteBorderBrush = new SolidColorBrush(Color.FromRgb(224, 231, 240));
 
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly Dictionary<string, TextBlock> editionSummaries = new();
@@ -22,15 +23,20 @@ internal sealed class UpdateWindow : Window
     private readonly TextBlock planText = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
     private readonly TextBlock statusText = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private readonly ProgressBar progressBar = new() { Height = 12, Margin = new Thickness(0, 10, 0, 0), Minimum = 0, Maximum = 100 };
+    private readonly TextBlock kindText = new() { FontWeight = FontWeights.SemiBold, Foreground = AccentBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+    private readonly Border notesCard = new() { Background = Brushes.White, BorderBrush = NoteBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly StackPanel notesPanel = new();
     private readonly Button checkButton = MakeButton(Lang.T("检查更新"));
     private readonly Button startButton = MakeButton(Lang.T("开始下载"), primary: true);
     private readonly Button pauseButton = MakeButton(Lang.T("暂停"));
     private readonly Button stopButton = MakeButton(Lang.T("停止并清理"));
     private readonly Button applyButton = MakeButton(Lang.T("立即重启更新"), primary: true);
+    private readonly Button laterButton = MakeButton(Lang.T("暂不更新"));
     private readonly bool checkOnOpen;
     private bool syncingEditions;
     private bool stopRunning;
     private bool closed;
+    private string notesSignature = "";
 
     internal UpdateWindow(bool checkOnOpen = false)
     {
@@ -62,12 +68,16 @@ internal sealed class UpdateWindow : Window
 
         var versionCard = new Border { Background = CardBrush, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 12, 0, 0) };
         var versionPanel = new StackPanel();
+        versionPanel.Children.Add(kindText);
         versionPanel.Children.Add(versionRow);
         versionPanel.Children.Add(planText);
         versionPanel.Children.Add(statusText);
         versionPanel.Children.Add(progressBar);
         versionCard.Child = versionPanel;
         panel.Children.Add(versionCard);
+
+        notesCard.Child = notesPanel;
+        panel.Children.Add(notesCard);
 
         var editionCard = new Border { Background = CardBrush, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 12, 14, 10), Margin = new Thickness(0, 12, 0, 0) };
         var editionPanel = new StackPanel();
@@ -106,6 +116,7 @@ internal sealed class UpdateWindow : Window
         buttons.Children.Add(pauseButton);
         buttons.Children.Add(stopButton);
         buttons.Children.Add(applyButton);
+        buttons.Children.Add(laterButton);
         panel.Children.Add(buttons);
 
         panel.Children.Add(new TextBlock
@@ -154,6 +165,7 @@ internal sealed class UpdateWindow : Window
                 Refresh();
             }
         };
+        laterButton.Click += (_, _) => Close();
 
         timer.Tick += (_, _) => Refresh();
         Loaded += async (_, _) =>
@@ -214,10 +226,32 @@ internal sealed class UpdateWindow : Window
             or UpdatePhase.Ready or UpdatePhase.Applying;
         UpdatePlan? plan = active ? UpdateManager.Plan : UpdateManager.CurrentPlan;
         bool selectedIsCurrent = string.Equals(UpdateManager.SelectedEdition, UpdateService.Edition, StringComparison.Ordinal);
+        bool versionUpdate = latest?.IsNewer == true;
+        bool sameVersion = latest is not null && latest.Version.CompareTo(UpdateService.CurrentVersion) == 0;
+        int installedRevision = UpdateService.InstalledRevision();
+        UpdateManifest? targetManifest = UpdateManager.LatestManifest;
+        int targetRevision = targetManifest is null ? 1 : UpdateService.RevisionOf(targetManifest);
+        bool hotfix = sameVersion && targetManifest is not null && targetRevision > installedRevision;
+        bool planHotfix = IsHotfixPlan(plan, latest);
+        bool hasUpdate = plan is not null || versionUpdate || (hotfix && selectedIsCurrent);
 
         currentText.Text = Lang.T("当前版本：{0}（{1}）", UpdateService.CurrentVersionText,
             Lang.T(UpdateService.EditionName(UpdateService.Edition)));
-        latestText.Text = latest is null ? Lang.T("最新版本：未检查") : Lang.T("最新版本：v{0}", latest.VersionText);
+        latestText.Text = latest is null
+            ? Lang.T("最新版本：未检查")
+            : targetManifest is not null
+                ? Lang.T("最新版本：v{0}（修订 {1}）", latest.VersionText, targetRevision)
+                : Lang.T("最新版本：v{0}", latest.VersionText);
+
+        string kind = "";
+        if (latest is not null)
+        {
+            if (versionUpdate) kind = Lang.T("版本更新：v{0} → v{1}", UpdateService.CurrentVersionText, latest.VersionText);
+            else if (hotfix) kind = Lang.T("修复更新（同版本热修）：v{0} 修订 {1} → 修订 {2}", UpdateService.CurrentVersionText, installedRevision, targetRevision);
+            else if (!selectedIsCurrent && plan is not null) kind = Lang.T("版本切换：{0}", Lang.T(UpdateService.EditionName(UpdateManager.SelectedEdition)));
+        }
+        kindText.Text = kind;
+        kindText.Visibility = kind.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         foreach (var choice in UpdateService.EditionChoices)
         {
@@ -225,6 +259,7 @@ internal sealed class UpdateWindow : Window
                 summary.Text = EditionSummary(latest, choice.Id);
         }
         SyncEditions();
+        UpdateNotes(latest, versionUpdate, hotfix);
 
         string? planMessage = null;
         string startLabel = Lang.T("开始下载");
@@ -234,10 +269,20 @@ internal sealed class UpdateWindow : Window
             long fullSize = UpdateService.FindFullAsset(plan.Release, plan.Edition)?.Size ?? 0;
             if (plan.Kind == UpdatePlanKind.Delta)
             {
-                planMessage = fullSize > 0
-                    ? Lang.T("小更新：需下载 {0} 个文件，约 {1} MB（完整包约 {2} MB）", plan.FileCount, planSize, Mb(fullSize))
-                    : Lang.T("小更新：需下载 {0} 个文件，约 {1} MB", plan.FileCount, planSize);
-                startLabel = Lang.T("下载小更新");
+                if (planHotfix)
+                {
+                    planMessage = fullSize > 0
+                        ? Lang.T("修复更新：需下载 {0} 个文件，约 {1} MB（完整包约 {2} MB）", plan.FileCount, planSize, Mb(fullSize))
+                        : Lang.T("修复更新：需下载 {0} 个文件，约 {1} MB", plan.FileCount, planSize);
+                    startLabel = Lang.T("下载修复");
+                }
+                else
+                {
+                    planMessage = fullSize > 0
+                        ? Lang.T("小更新：需下载 {0} 个文件，约 {1} MB（完整包约 {2} MB）", plan.FileCount, planSize, Mb(fullSize))
+                        : Lang.T("小更新：需下载 {0} 个文件，约 {1} MB", plan.FileCount, planSize);
+                    startLabel = Lang.T("下载小更新");
+                }
             }
             else if (!selectedIsCurrent)
             {
@@ -249,6 +294,10 @@ internal sealed class UpdateWindow : Window
                 planMessage = Lang.T("完整包：约 {0} MB", planSize);
                 startLabel = Lang.T("下载完整包");
             }
+        }
+        else if (latest is not null && hotfix)
+        {
+            planMessage = Lang.T("发现修复更新，但当前无法直接应用；请检查本地文件或等待完整包。");
         }
         else if (latest is not null && (latest.IsNewer || !selectedIsCurrent))
         {
@@ -270,6 +319,8 @@ internal sealed class UpdateWindow : Window
             case UpdatePhase.Downloading:
                 if (UpdateManager.Paused)
                     statusText.Text = Lang.T("已暂停（{0}%），点击「继续」恢复下载。", UpdateManager.Percent);
+                else if (IsHotfixPlan(UpdateManager.Plan, latest))
+                    statusText.Text = Lang.T("正在下载修复包… {0}%", UpdateManager.Percent);
                 else if (UpdateManager.Plan?.Kind == UpdatePlanKind.Delta)
                     statusText.Text = Lang.T("正在下载小更新包… {0}%", UpdateManager.Percent);
                 else
@@ -285,7 +336,9 @@ internal sealed class UpdateWindow : Window
                 statusText.Foreground = AccentBrush;
                 break;
             case UpdatePhase.Ready:
-                statusText.Text = Lang.T("更新已准备就绪。点击「立即重启更新」完成安装。");
+                statusText.Text = planHotfix
+                    ? Lang.T("修复更新已准备就绪。点击「立即重启更新」完成修复。")
+                    : Lang.T("更新已准备就绪。点击「立即重启更新」完成安装。");
                 statusText.Foreground = AccentBrush;
                 break;
             case UpdatePhase.Applying:
@@ -302,15 +355,25 @@ internal sealed class UpdateWindow : Window
                     statusText.Text = Lang.T("点击「检查更新」获取最新版本。");
                     statusText.Foreground = MutedBrush;
                 }
-                else if (latest.IsNewer)
+                else if (versionUpdate)
                 {
                     statusText.Text = Lang.T("发现新版本 {0}（当前 {1}）。", latest.Tag, UpdateService.CurrentVersionText);
                     statusText.Foreground = plan is null ? ErrorBrush : AccentBrush;
+                }
+                else if (hotfix && selectedIsCurrent && plan is not null)
+                {
+                    statusText.Text = Lang.T("发现修复更新，可只下载变更文件完成修复。");
+                    statusText.Foreground = AccentBrush;
                 }
                 else if (plan is not null)
                 {
                     statusText.Text = Lang.T("当前版本与最新版本相同，可直接切换版本。");
                     statusText.Foreground = AccentBrush;
+                }
+                else if (hotfix)
+                {
+                    statusText.Text = Lang.T("发现修复更新（修订 {0} → 修订 {1}）。", installedRevision, targetRevision);
+                    statusText.Foreground = selectedIsCurrent ? ErrorBrush : MutedBrush;
                 }
                 else
                 {
@@ -331,8 +394,60 @@ internal sealed class UpdateWindow : Window
         pauseButton.Content = UpdateManager.Paused ? Lang.T("继续") : Lang.T("暂停");
         stopButton.IsEnabled = phase is UpdatePhase.Downloading or UpdatePhase.Verifying or UpdatePhase.Extracting or UpdatePhase.Ready && !stopRunning;
         applyButton.IsEnabled = phase == UpdatePhase.Ready;
+        laterButton.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;
+        laterButton.IsEnabled = hasUpdate && phase is UpdatePhase.Idle or UpdatePhase.Failed or UpdatePhase.Checking or UpdatePhase.Ready;
         bool editionsEnabled = phase is UpdatePhase.Idle or UpdatePhase.Failed or UpdatePhase.Checking && !stopRunning;
         foreach (RadioButton radio in editionButtons) radio.IsEnabled = editionsEnabled;
+    }
+
+    private static bool IsHotfixPlan(UpdatePlan? plan, ReleaseInfo? latest) =>
+        plan?.Manifest is { } manifest && latest is not null
+        && latest.Version.CompareTo(UpdateService.CurrentVersion) == 0
+        && UpdateService.RevisionOf(manifest) > UpdateService.InstalledRevision();
+
+    private void UpdateNotes(ReleaseInfo? latest, bool versionUpdate, bool hotfix)
+    {
+        UpdateManifest? manifest = UpdateManager.LatestManifest;
+        IReadOnlyList<string> fixes = manifest?.Fixes ?? [];
+        IReadOnlyList<string> features = manifest?.Features ?? [];
+        bool show = manifest is not null && latest is not null && (versionUpdate || hotfix) && (fixes.Count > 0 || features.Count > 0);
+        if (!show)
+        {
+            notesCard.Visibility = Visibility.Collapsed;
+            notesSignature = "";
+            return;
+        }
+        string signature = string.Join("|", manifest!.Version, manifest.Revision.ToString(CultureInfo.InvariantCulture),
+            versionUpdate ? "v" : "h", string.Join("\u001f", fixes), string.Join("\u001f", features));
+        if (signature != notesSignature)
+        {
+            notesSignature = signature;
+            notesPanel.Children.Clear();
+            notesPanel.Children.Add(new TextBlock
+            {
+                Text = Lang.T(versionUpdate ? "本次版本更新" : "本次修复更新"),
+                FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4)
+            });
+            AddNoteSection(Lang.T("修复内容"), fixes, first: true);
+            AddNoteSection(Lang.T("更新内容"), features, first: fixes.Count == 0);
+        }
+        notesCard.Visibility = Visibility.Visible;
+    }
+
+    private void AddNoteSection(string heading, IReadOnlyList<string> items, bool first)
+    {
+        if (items.Count == 0) return;
+        notesPanel.Children.Add(new TextBlock
+        {
+            Text = heading, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = MutedBrush,
+            Margin = new Thickness(0, first ? 0 : 8, 0, 0)
+        });
+        foreach (string item in items)
+            notesPanel.Children.Add(new TextBlock
+            {
+                Text = "• " + item, TextWrapping = TextWrapping.Wrap, FontSize = 12,
+                Margin = new Thickness(6, 3, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(27, 41, 60))
+            });
     }
 
     private static string EditionSummary(ReleaseInfo? latest, string edition)
@@ -343,7 +458,10 @@ internal sealed class UpdateWindow : Window
         if (plan is not null)
         {
             string size = Mb(plan.Asset.Size);
-            if (plan.Kind == UpdatePlanKind.Delta) return Lang.T("小更新：{0} 个文件，约 {1} MB", plan.FileCount, size);
+            if (plan.Kind == UpdatePlanKind.Delta)
+                return IsHotfixPlan(plan, latest)
+                    ? Lang.T("修复更新：{0} 个文件，约 {1} MB", plan.FileCount, size)
+                    : Lang.T("小更新：{0} 个文件，约 {1} MB", plan.FileCount, size);
             if (!current) return Lang.T("切换版本：完整包约 {0} MB", size);
             return Lang.T("完整包约 {0} MB", size);
         }

@@ -139,57 +139,52 @@ public partial class MainWindow : Window
             if (networkCapture is null || !networkCapture.IsRunning)
                 return false;
 
+            DateTime deadline = DateTime.UtcNow.AddSeconds(waitSeconds);
             int[] gamePids = NetworkCapture.GameProcessIds();
-            if (gamePids.Length == 0)
+            bool gameSeen = gamePids.Length > 0;
+            if (gameSeen && gamePidsAtStartup.Length > 0 && gamePids.Intersect(gamePidsAtStartup).Any())
             {
-                NetworkStatus.Text = Lang.T("网络获取已加载就绪，等待游戏启动…（请先打开游戏并登录）");
-                return false;
-            }
-            if (gamePidsAtStartup.Length > 0 && gamePids.Intersect(gamePidsAtStartup).Any())
-            {
-                NetworkStatus.Text = Lang.T("检测到游戏已在运行：网络获取无法接管已建立的连接。请完全退出游戏（包括游戏启动器），再打开本软件并进入游戏；游戏加载完成后再点「从网络获取」，或改用「OCR采集」。");
-                AppendLog(NetworkStatus.Text);
+                // A complete capture is still usable even when the game process was not recognized at startup.
+                if (await TrySaveNetworkHistoryAsync()) return true;
+                ShowGameAlreadyRunningWarning();
                 return false;
             }
 
-            NetworkStatus.Text = Lang.T("正在等待网络数据（请先打开游戏并登录）…");
-            DateTime deadline = DateTime.UtcNow.AddSeconds(waitSeconds);
+            NetworkStatus.Text = gameSeen
+                ? Lang.T("正在等待网络数据（请先打开游戏并登录）…")
+                : Lang.T("网络获取已加载就绪，等待游戏启动…（请先打开游戏并登录）");
+            bool sawHistory = false;
             while (true)
             {
                 string hist = Path.Combine(networkCapture.NetDir, "history_ntf.jsonl");
-                if (File.Exists(hist) && new FileInfo(hist).Length > 0)
+                if (File.Exists(hist) && new FileInfo(hist).Length > 0) sawHistory = true;
+                if (await TrySaveNetworkHistoryAsync()) return true;
+
+                if (!gameSeen)
                 {
-                    string path = await networkCapture.ImportAsync();
-                    bool complete = false;
-                    using (var doc = JsonDocument.Parse(File.ReadAllText(path)))
+                    gamePids = NetworkCapture.GameProcessIds();
+                    if (gamePids.Length > 0)
                     {
-                        complete = doc.RootElement.TryGetProperty("complete", out var comp)
-                                   && comp.ValueKind == JsonValueKind.True;
-                        if (!complete)
+                        gameSeen = true;
+                        if (gamePidsAtStartup.Length > 0 && gamePids.Intersect(gamePidsAtStartup).Any())
                         {
-                            string? progress = NetworkProgressText(doc.RootElement);
-                            if (progress is not null) NetworkStatus.Text = progress;
+                            if (await TrySaveNetworkHistoryAsync()) return true;
+                            ShowGameAlreadyRunningWarning();
+                            return false;
                         }
-                    }
-                    if (complete)
-                    {
-                        HistorySnapshot snapshot = CaptureSettings.Read<HistorySnapshot>(path);
-                        if (History.ValidUid(snapshot.Uid) && snapshot.Pools.Count > 0)
-                        {
-                            string uid = snapshot.Uid!;
-                            int total = snapshot.Pools.Values.Sum(rows => rows.Length);
-                            SaveToAccount(snapshot, uid, snapshot.Pools.Keys);
-                            networkSaved = true;
-                            networkAutoComplete = true;
-                            string done = Lang.T("网络获取完成：{0} 个卡池、{1} 条记录，已保存到 UID {2}。", snapshot.Pools.Count, total, UidPrivacy.Display(uid));
-                            CaptureStatus.Text = done;
-                            NetworkStatus.Text = done;
-                            return true;
-                        }
+                        NetworkStatus.Text = Lang.T("正在等待网络数据（请先打开游戏并登录）…");
                     }
                 }
+
                 if (DateTime.UtcNow >= deadline) break;
                 await Task.Delay(600);
+            }
+
+            if (!gameSeen && !sawHistory)
+            {
+                NetworkStatus.Text = Lang.T("未检测到游戏启动，也未收到网络数据。请先打开本软件，再打开游戏并登录；如果游戏已经在运行，请完全退出游戏（包括启动器）后重试。");
+                AppendLog(NetworkStatus.Text);
+                return false;
             }
             NetworkStatus.Text = Lang.T("仍未获取到网络数据。请等待游戏完全加载完成后再点击「从网络获取」；如果仍然失败，请提交问题，并改用「OCR采集」模式。");
             AppendLog(NetworkStatus.Text);
@@ -201,6 +196,44 @@ public partial class MainWindow : Window
             return false;
         }
         finally { networkAttempting = false; }
+    }
+
+    private void ShowGameAlreadyRunningWarning()
+    {
+        string warning = Lang.T("检测到游戏已在运行：网络获取无法接管已建立的连接。请完全退出游戏（包括游戏启动器），再打开本软件并进入游戏；游戏加载完成后再点「从网络获取」，或改用「OCR采集」。");
+        NetworkStatus.Text = warning;
+        AppendLog(warning);
+        SystemSounds.Exclamation.Play();
+    }
+
+    private async Task<bool> TrySaveNetworkHistoryAsync()
+    {
+        if (networkCapture is null) return false;
+        string hist = Path.Combine(networkCapture.NetDir, "history_ntf.jsonl");
+        if (!File.Exists(hist) || new FileInfo(hist).Length == 0) return false;
+        string path = await networkCapture.ImportAsync();
+        bool complete = false;
+        using (var doc = JsonDocument.Parse(File.ReadAllText(path)))
+        {
+            complete = doc.RootElement.TryGetProperty("complete", out var comp) && comp.ValueKind == JsonValueKind.True;
+            if (!complete)
+            {
+                string? progress = NetworkProgressText(doc.RootElement);
+                if (progress is not null) NetworkStatus.Text = progress;
+            }
+        }
+        if (!complete) return false;
+        HistorySnapshot snapshot = CaptureSettings.Read<HistorySnapshot>(path);
+        if (!History.ValidUid(snapshot.Uid) || snapshot.Pools.Count == 0) return false;
+        string uid = snapshot.Uid!;
+        int total = snapshot.Pools.Values.Sum(rows => rows.Length);
+        SaveToAccount(snapshot, uid, snapshot.Pools.Keys);
+        networkSaved = true;
+        networkAutoComplete = true;
+        string done = Lang.T("网络获取完成：{0} 个卡池、{1} 条记录，已保存到 UID {2}。", snapshot.Pools.Count, total, UidPrivacy.Display(uid));
+        CaptureStatus.Text = done;
+        NetworkStatus.Text = done;
+        return true;
     }
 
     private async void GetFromNetwork(object sender, RoutedEventArgs e)

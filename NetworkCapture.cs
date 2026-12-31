@@ -25,18 +25,7 @@ internal sealed class NetworkCapture : IDisposable
 
     public static int[] GameProcessIds()
     {
-        var ids = new List<int>();
-        foreach (Process p in Process.GetProcesses())
-        {
-            try
-            {
-                if (p.ProcessName.Contains("AzurPromilia", StringComparison.OrdinalIgnoreCase)
-                    || (p.MainModule?.FileName is { } file && file.Contains("AzurPromilia", StringComparison.OrdinalIgnoreCase)))
-                    ids.Add(p.Id);
-            }
-            catch (Exception) { }
-        }
-        return ids.ToArray();
+        return GameProcessDetector.GameProcessIds();
     }
 
     public static bool IsGameRunning() => GameProcessIds().Length > 0;

@@ -2,7 +2,7 @@
 
 Windows x64 桌面程序，界面支持简体中文、繁體中文、日本語、한국어、English。用 WPF 展示采集和导入的抽卡数据，支持**从网络获取**（本机监听游戏通信，自动读取历史）与 **OCR 截图识别**两种采集方式。首次启动显示空白分析页，可导入 JSON 或开始采集。程序申请管理员权限，以便与以管理员身份运行的游戏窗口交互，并用于本机网络监听。
 
-当前版本：**v1.5.0**
+当前版本：**v1.5.1**
 
 ## 界面预览
 
@@ -46,6 +46,8 @@ dotnet publish .\GachaDesktop.csproj -c Release
 - 如果点击获取时游戏还没打开，会提示「网络获取已加载就绪，等待游戏启动…」。
 - 如果软件先开、游戏后开仍然获取失败，会提示「仍未获取到网络数据。请等待游戏完全加载完成后再点击「从网络获取」；如果仍然失败，请提交问题，并改用「OCR采集」模式。」。
 - 启动时默认关闭 OCR 预热（`keepOcrLoaded=false`、`preloadOcrOnStartup=false`），默认加载网络获取。
+- **多区服智能识别**：网络获取会自动识别各服务器的游戏主程序（国服/国际服 `AzurPromilia.exe`、日服 `AzurPromiliaJP.exe`、台服 `AzurPromiliaTC.exe` / `AzurPromilia_TC.exe` / `AzurPromiliaGlobal.exe` 等），也会按游戏目录识别未知文件名的主程序（如 `AZUPRO_JP`、`AzurPromilia_TC_game`、`AzurPromilia_Game`），并排除启动器（`AZUPRO_JP_Gamelauncher.exe`、`launcher.exe` 等）、Mod 管理器、优化工具、反作弊和崩溃报告等辅助进程。
+- 即使某个区服改用了完全未知的可执行文件名，只要先打开本软件、再打开游戏并登录，程序仍会等待网络数据，抓取完成后同样可以保存；如果游戏已经在运行但未被识别，请完全退出游戏（包括启动器）后重试。
 
 「从网络获取」仅限个人学习、研究、本人账号数据备份和统计等非商业用途，详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -73,8 +75,8 @@ dotnet publish .\GachaDesktop.csproj -c Release
 
 ### 检查更新与当前版本
 
-- 主界面左下角显示当前版本号（如 `v1.5.0`）；设置（左下角齿轮）中显示「当前版本：1.5.0（轻量版）」以及「检查更新」按钮，点击后会打开「软件更新」窗口。软件启动约 2.5 秒后也会自动检查最新 GitHub Release（正在采集时会跳过），发现新版本时自动打开更新窗口。
-- 更新窗口显示当前版本与最新版本，可勾选要更新的版本（完整版 / 轻量版 / 极简版），并列出每个版本的更新方式与预计大小。窗口会按当前计划显示「小更新：需下载 N 个文件，约 X MB（完整包约 Y MB）」「完整包：约 X MB」或「切换版本：将下载完整包，约 X MB」；按钮相应变为「下载小更新」「下载完整包」「下载并切换版本」。
+- 主界面左下角显示当前版本号（如 `v1.5.1`）；设置（左下角齿轮）中显示「当前版本：1.5.1（轻量版）」以及「检查更新」按钮，点击后会打开「软件更新」窗口。软件启动约 2.5 秒后也会在后台自动检查最新 GitHub Release 和同版本的新修订（正在采集时会跳过），发现新版本或修复更新时自动打开更新窗口，由你选择后台下载还是「暂不更新」。
+- 更新窗口显示当前版本与最新版本/修订，可勾选要更新的版本（完整版 / 轻量版 / 极简版），并列出每个版本的更新方式与预计大小。窗口顶部会标明本次是「版本更新：v旧 → v新」还是「修复更新（同版本热修）：v版本 修订 旧 → 修订 新」，下方「修复内容」「更新内容」列出本次具体修复/更新了什么；按钮相应为「下载小更新」「下载修复」「下载完整包」或「下载并切换版本」，并可在未开始下载或已就绪时点「暂不更新」关闭窗口。
 
 ### 三个版本与版本切换
 
@@ -90,7 +92,7 @@ dotnet publish .\GachaDesktop.csproj -c Release
 
 ### 后台下载、暂停与停止
 
-- 选择版本后点击下载按钮，程序会在后台下载并显示进度；**关闭更新窗口不会中断下载**，重新从设置点「检查更新」可再次打开窗口查看进度。
+- 选择版本后点击下载按钮，程序会在后台下载并显示进度；**关闭更新窗口不会中断下载**，重新从设置点「检查更新」可再次打开窗口查看进度。启动自动检查弹窗时，可以直接点「暂不更新」关闭，不下载也不安装；之后仍可手动检查。
 - 下载过程中可点「暂停」/「继续」；点「停止并清理」会取消当前下载或准备过程，并清理更新缓存（`local-state/updates/` 下的下载与暂存文件），之后需要重新下载。程序启动时也会清理遗留的更新缓存。
 - 检查与下载阶段会按 Release 的 `SHA256SUMS` 校验清单和更新包的 SHA-256；下载完成后解压并准备更新。准备就绪后点「立即重启更新」，程序会关闭，由更新脚本替换程序文件并自动重启；账号与设置保留（见「local-state 保留」）。应用阶段的日志在 `local-state/update-apply.log`。
 - 如果已经准备好一个更新、想改成其他版本，需要先点「停止并清理」，再重新选择并下载。
@@ -101,19 +103,21 @@ dotnet publish .\GachaDesktop.csproj -c Release
 
 发布新版本时，除完整包外还会生成：
 
-- `GachaDesktop-manifest-{edition}-v{to}.json`：目标版本的完整文件清单，并可选携带相对 `base` 的累计增量包信息（`delta`）。
-- `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip`：只包含相对 `base` 新增或内容变更的目标文件；zip 根目录直接是 `files/<相对路径>`，不包含清单，也不包含被删除文件。
+- `GachaDesktop-manifest-{edition}-v{to}.json`：目标版本的完整文件清单，携带 `revision`（修订号）、`fixes`（修复内容）、`features`（更新内容），以及可选相对 `base` 的累计增量包信息（`delta`）。
+- `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip`（`revision > 1` 时为 `...-to-{to}-r{revision}.zip`）：只包含相对 `base` 新增或内容变更的目标文件；zip 根目录直接是 `files/<相对路径>`，不包含清单，也不包含被删除文件。
 
 客户端检查更新时按以下条件判断能否使用小更新：
 
-1. Release 版本比当前程序新，且所选版本与当前安装版本一致（切换版本见上一节，始终使用完整包）。
-2. 找到清单资产 `GachaDesktop-manifest-{edition}-v{to}.json`，并通过 `SHA256SUMS` 校验；Release 的校验文件中必须有该清单行，缺失或不匹配时回退完整包。
-3. 清单 `format == 1`、`version` 等于 Release 版本号、`edition` 与当前版本一致、`base <= version`；`files` 非空、路径安全且无重复、`sha256` 与 `size` 合法；`delta.files` 是 `files` 的子集；清单声明的 delta 资产存在且是 zip。
+1. 两种触发：
+   - **版本更新**：Release 版本比当前程序新，且所选版本与当前安装版本一致（切换版本见上一节，始终使用完整包）；
+   - **修复更新（同版本热修）**：Release 版本等于当前程序版本，但清单 `revision` 大于本地 `update-manifest.json` 的 `revision`（不需要上传新版本号或新 tag）。
+2. 找到清单资产 `GachaDesktop-manifest-{edition}-v{to}.json`，并通过 `SHA256SUMS` 校验；Release 的校验文件中必须有该清单行。版本更新时清单失败会回退完整包；同版本热修时没有可用的新修订或回退完整包则提示暂不可用。
+3. 清单 `format == 1`、`version` 等于 Release 版本号、`edition` 与当前版本一致、`base <= version`、`revision >= 1`；`fixes`/`features` 为字符串数组；`files` 非空、路径安全且无重复、`sha256` 与 `size` 合法；`delta.files` 是 `files` 的子集；清单声明的 delta 资产存在且是 zip。
 4. 当前程序版本 `>= manifest.base`，且当前版本与目标版本的主版本号相同（这是客户端支持的小更新跨度范围，没有其它跨度上限）。
-5. 安装目录根的 `update-manifest.json` 存在且合法，其 `version` 等于当前程序版本、`edition` 等于当前版本。
-6. 客户端按目标清单逐个读取本地实际文件并计算 SHA-256，找出缺失或内容不一致、需要变更的文件：只有这些文件**全部**列在 `delta.files` 中，且至少有 1 个文件需要变更时，才使用小更新；只要有任一需要变更的文件不在 `delta.files` 中（例如本地文件被改坏），或本地已与目标清单完全一致，就回退完整包。
+5. 安装目录根的 `update-manifest.json` 存在且合法，其 `version` 等于当前程序版本、`edition` 等于当前版本；同版本热修还要求目标 `revision` 严格大于本地 `revision`。
+6. 客户端按目标清单逐个读取本地实际文件并计算 SHA-256，找出缺失或内容不一致、需要变更的文件：只有这些文件**全部**列在 `delta.files` 中，且至少有 1 个文件需要变更时，才使用小更新；只要有任一需要变更的文件不在 `delta.files` 中（例如本地文件被改坏），或本地已与目标清单完全一致，就回退完整包（同版本热修若 Release 未提供完整包则提示无法直接应用）。
 
-任一条件不满足（当前版本低于 `manifest.base`、没有本地清单、版本跨度超出支持范围、清单没有 `delta` 或 delta 资产不存在、需要变更的文件未全部包含在 delta 中等）都会自动回退到所选版本的完整包；切换版本也始终使用完整包。小更新只下载增量包，不会下载完整包；界面显示的是本地实际需要变更的文件数与增量包大小。
+版本更新时，任一条件不满足（当前版本低于 `manifest.base`、没有本地清单、版本跨度超出支持范围、清单没有 `delta` 或 delta 资产不存在、需要变更的文件未全部包含在 delta 中等）都会自动回退到所选版本的完整包；切换版本也始终使用完整包。同版本热修优先使用增量包（`base` 可以保持为 `1.5.0` 生成累计增量，这样 v1.5.0 和 v1.5.1 的用户都能覆盖），Release 若同时提供完整包则可在无法应用增量时回退完整包；即使 Release 只上传清单和增量包（不上传新完整包）也可以完成同版本热修。小更新只下载增量包，不会下载完整包；界面显示的是本地实际需要变更的文件数与增量包大小。
 
 增量包是相对 `base` 的**累计**增量，`base` 不要求等于当前版本：例如发布 1.5.1 时以 1.5.0 为 `base` 生成 delta，当前为 1.5.0 的用户以及中间跳过的 1.5.x 用户都可以使用它——目标清单中内容未变的文件本地已一致，只要需要变更的文件都在 `delta.files` 中即可。脚本要求 `base <= 目标版本`；跨主版本（如 1.x → 2.x）时客户端不会使用小更新，会回退完整包。
 
@@ -142,36 +146,41 @@ dotnet publish .\GachaDesktop.csproj -c Release
   "version": "1.5.1",
   "edition": "lite",
   "base": "1.5.0",
+  "revision": 2,
+  "fixes": ["修复日服/台服客户端进程识别问题", "网络获取在未识别到进程时仍可等待并保存"],
+  "features": ["更新界面显示版本更新/修复更新及修复、更新说明"],
   "files": [
     {
-      "path": "GachaDesktop.exe",
+      "path": "GachaDesktop.dll",
       "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       "size": 123456
     },
     {
-      "path": "resources/立绘/新角色.png",
+      "path": "collector/game_window.py",
       "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
       "size": 7890
     }
   ],
   "delta": {
-    "asset": "GachaDesktop-delta-lite-from-1.5.0-to-1.5.1.zip",
-    "files": ["GachaDesktop.exe", "resources/立绘/新角色.png"]
+    "asset": "GachaDesktop-delta-lite-from-1.5.0-to-1.5.1-r2.zip",
+    "files": ["GachaDesktop.dll", "collector/game_window.py"]
   }
 }
 ```
 
+- `revision`：修订号，默认 `1`；版本更新时一般为 `1`，同版本热修依次递增（`2`、`3`…）。`fixes`/`features` 分别为本次修复、更新/新增内容的字符串数组，会显示在更新窗口；`revision > 1` 时必须至少有一项非空。旧版 v1.5.0 清单没有这三个字段，客户端把缺失的 `revision` 当作 `1`。
 - `files`：目标版本的**完整**程序文件清单，按 `path` 排序。`path` 一律使用 `/`，为相对安装目录根的路径，支持中文和空格，不能是绝对路径或包含 `..`。示例中的 `sha256` 是占位值，实际为 64 位小写十六进制。
 - 排除项：`local-state/**`、任意层的 `update-manifest.json`、`__pycache__/`、`*.pyc`、`Thumbs.db`、`.DS_Store`，以及运行期日志 `local_mitm_error.log`（`collector/local_mitm_error.log` 或任意层级同名文件，大小写不敏感）；清单和 `delta.files` 的路径不得指向这些排除项。
 - `delta`：为 `null`，或 `{"asset": "...zip", "files": [...]}`。`delta.files` 只列出相对 `base` 新增或 SHA-256 变化的目标文件（按路径排序），必须是 `files` 的子集；不含被删除文件，也不含未变化的文件。
   - 不传 `--old`（首次发布）：`base` 等于 `to`，`delta` 为 `null`。
   - 传了 `--old` 但相对 `base` 没有新增/变更文件（完全相同，或只有删除、只有被排除文件发生变化）：仍生成清单，`base` 为 `--from-version`，`delta` 为 `null`，**不生成**增量 zip。
-- 增量 zip：根目录直接是 `files/<相对路径>`，条目集合与 `delta.files` **完全一致**（没有多余条目，也不包含 `update-manifest.json` 或其它清单文件）；条目按路径排序；每个文件的大小和 SHA-256 与目标清单一致。
+  - 同版本热修：`--to-version` 与已发布版本相同（例如 `1.5.1`），`--revision` 递增，`--old` 仍可指向 `1.5.0` 基线以生成累计增量；也可指向上一修订的 `1.5.1` 包生成更小的热修增量（此时低于 `base` 的旧版本会回退完整包）。
+- 增量 zip：根目录直接是 `files/<相对路径>`，条目集合与 `delta.files` **完全一致**（没有多余条目，也不包含 `update-manifest.json` 或其它清单文件）；条目按路径排序；每个文件的大小和 SHA-256 与目标清单一致。`revision == 1` 时文件名为 `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip`；`revision > 1` 时在末尾加 `-r{revision}`（例如 `...-to-1.5.1-r2.zip`），`manifest.delta.asset` 必须与文件名一致，避免替换 Release 资产时撞名。
 - 完整包 zip 必须包含位于包根的 `update-manifest.json`（内容与外部清单一致）。全量更新使用镜像替换安装目录，如果包里没有这个文件，旧的 `update-manifest.json` 会被删掉，之后的小更新会因缺少本地清单而回退完整包。
 
 ### 发布流程与发布清单
 
-脚本 `packaging/make_update_patch.py` 只依赖 Python 标准库，在项目根目录运行。`--old` 与 `--new` 都可以是解压目录或 zip，脚本会自动定位含 `GachaDesktop.exe` 的包根目录；输出文件名固定，不支持自定义文件名。脚本生成后会重新读取清单并校验增量包，通过后才写入输出目录。
+脚本 `packaging/make_update_patch.py` 只依赖 Python 标准库，在项目根目录运行。`--old` 与 `--new` 都可以是解压目录或 zip，脚本会自动定位含 `GachaDesktop.exe` 的包根目录；输出文件名固定，不支持自定义文件名。`--revision` 指定修订号（默认 1），`--changes-file` 传入 `{"fixes":[...],"features":[...]}` 更新说明；脚本生成后会重新读取清单并校验增量包，通过后才写入输出目录。
 
 推荐流程（对 `full`、`lite`、`netonly` 分别执行）：
 
@@ -217,18 +226,58 @@ python -B packaging/make_update_patch.py `
 
 | 资产 | 是否必需 | 说明 |
 | --- | --- | --- |
-| `GachaDesktop-win-x64-{edition}-v{to}.zip` | 必需 | 完整包；名称含 `-win-x64-{edition}` 且以 `.zip` 结尾；包内必须有包根的 `update-manifest.json` |
-| `GachaDesktop-manifest-{edition}-v{to}.json` | 必需 | 目标版本完整文件清单，文件名固定 |
-| `GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip` | 有新增/变更文件时必需 | 仅当清单 `delta` 非空时存在；内容与 `delta.files` 完全一致 |
-| `SHA256SUMS.txt` | 必需 | 至少包含清单行与 delta 行（如有），以及完整包行；客户端取名称以 `SHA256SUMS` 开头、以 `.txt` 结尾的第一个资产，请只保留一份 |
-| Release tag | 必需 | `v{to}`，如 `v1.5.0`，对应清单中的 `version`（去掉 `v`） |
+| `GachaDesktop-win-x64-{edition}-v{to}.zip` | 版本更新时必需；同版本热修可选（建议同步替换） | 完整包；名称含 `-win-x64-{edition}` 且以 `.zip` 结尾；包内必须有包根的 `update-manifest.json`（同版本热修时内含最新 `revision`） |
+| `GachaDesktop-manifest-{edition}-v{to}.json` | 必需 | 目标版本完整文件清单，文件名固定；同版本热修时替换原文件，`revision` 递增 |
+| `GachaDesktop-delta-{edition}-from-{base}-to-{to}[-r{revision}].zip` | 有新增/变更文件时必需 | 仅当清单 `delta` 非空时存在；内容与 `delta.files` 完全一致；`revision > 1` 时文件名带 `-r{revision}` |
+| `SHA256SUMS.txt` | 必需 | 至少包含清单行与 delta 行（如有），以及完整包行（如有）；同版本热修后必须重新上传；客户端取名称以 `SHA256SUMS` 开头、以 `.txt` 结尾的第一个资产，请只保留一份 |
+| Release tag | 版本更新必需；同版本热修沿用已有 tag | `v{to}`，如 `v1.5.1`，对应清单中的 `version`（去掉 `v`） |
 
 - 完整包及其**包内 `update-manifest.json`** 是最重要的兜底：Release 缺少清单资产、清单未通过 `SHA256SUMS` 校验、清单没有 `delta`、delta 资产不存在，或本地清单/文件不满足小更新条件时，客户端都会自动改用完整包；切换版本也依赖完整包。
 - 上传前请确认 `SHA256SUMS.txt` 同时包含清单、增量包（如有）和完整包的正确哈希行；校验文件缺少增量包行会导致小更新下载校验失败。不要上传输出目录中残留的旧 manifest 或旧 delta（脚本在没有新增/变更文件时不会生成 delta；若输出目录留有同名旧 delta 会给出提示）。
 
+#### 同版本热修 / 内容更新发布流程（v1.5.1 起）
+
+v1.5.1 起，小修复或数据更新（例如游戏新增 UP 角色/灵子、只改 `collector/data/names.json`、`net_hero.json`、`net_soul.json`、`net_gacha.json`、`bundled/data/ui.json`、图标资源或 `collector/game_window.py` 等文件）可以**不升版本号、不新建 Release**：替换现有 `v1.5.1` Release 里的清单、增量包和 `SHA256SUMS` 即可，客户端启动时自动检查 `revision`，提示「修复更新（同版本热修）」。
+
+1. 从已发布版本（例如 `v1.5.0` 的固定基线包）复制出新的目标包目录，版本仍为 `1.5.1`；替换需要修的一个或几个文件（不要删除 `update-manifest.json` 之外的用户文件；`local-state` 不参与）。
+2. 写一个更新说明文件 `changes.json`，例如：
+
+```json
+{
+  "fixes": ["修复部分服务器进程识别不到导致网络获取/OCR 不可用"],
+  "features": ["新增 UP 角色与灵子数据"]
+}
+```
+
+3. 生成清单/增量包（base 建议保持 1.5.0，生成累计增量，这样 1.5.0 与 1.5.1 用户都能直接取用；`--revision` 从 2 开始递增）：
+
+```powershell
+python -B packaging/make_update_patch.py `
+  --old "D:\release\1.5.0\GachaDesktop-win-x64-lite-v1.5.0" `
+  --new "D:\release\1.5.1\GachaDesktop-win-x64-lite-v1.5.1" `
+  --edition lite `
+  --from-version 1.5.0 `
+  --to-version 1.5.1 `
+  --revision 2 `
+  --changes-file "D:\release\1.5.1\changes.json" `
+  --output-dir "D:\release\1.5.1\assets" `
+  --sha256sums "D:\release\1.5.1\assets\SHA256SUMS.txt" `
+  --write-manifest
+```
+
+4. 把新的 `GachaDesktop-manifest-{edition}-v1.5.1.json`、`GachaDesktop-delta-{edition}-from-1.5.0-to-1.5.1-r2.zip` 和更新后的 `SHA256SUMS-v1.5.1.txt` 上传/替换到现有 `v1.5.1` Release（旧资产先删除或替换；Release tag/版本号不变）。完整包可选：若只上传增量包和清单，用户客户端可凭增量完成修复；若上传替换后的完整包（包内 `update-manifest.json` 应为 revision 2），本地文件被改坏的用户或新装用户也能直接得到修复后的完整版本。
+5. 客户端在下次启动或手动检查时读取到同一版本但更高的 `revision`，在更新窗口显示「修复更新（同版本热修）：v1.5.1 修订 1 → 修订 2」以及修复/更新内容，用户选择「下载修复」或「暂不更新」。下载增量、校验、合并替换并写入新清单（revision 2）后重启，版本号仍是 1.5.1。
+
+- 不建议对已发布版本重新生成 `revision=1` 的清单：客户端只会把 `revision` 更高的清单视为可用修复；每次热修都递增 revision。
+- 旧版 v1.5.0 客户端不认识同版本热修（只认更高版本号），所以 v1.5.0 → v1.5.1 仍是「版本更新」；从 v1.5.1 起后续修复才走同版本热修。
+- `--revision > 1` 时脚本要求至少有一个变更文件和非空 `fixes`/`features`；没有变化或只改了被排除项时无法生成有效热修。
+
 ### 旧版本与首次升级
 
-- v1.5.0 之前的版本（含 1.4.1、1.3.x）没有内置更新器，第一次仍需手动下载并解压 v1.5.0 完整包；从 v1.5.0 开始，后续版本可以在软件内更新。v1.5.0 是首个携带 `update-manifest.json` 的版本，清单 `base` 为 `1.5.0`；之后发布新版本时再用相对 `1.5.0` 的累计增量包。
+- v1.5.0 之前的版本（含 1.4.1、1.3.x）没有内置更新器，第一次仍需手动下载并解压 v1.5.1 完整包。
+- 已装 v1.5.0 的用户可以直接在软件内更新到 v1.5.1：v1.5.0 是首个携带 `update-manifest.json` 的版本，本次是版本更新，只下载 v1.5.0 → v1.5.1 的增量包，不需要重新下载完整包。
+- v1.5.1 起支持同版本热修复/内容更新：以后的修复和新 UP/灵子数据可以通过替换少量文件完成，不再需要升级版本号；更新窗口会显示是版本更新还是修复更新，并列出修复/更新内容。
+- v1.5.1 是后续热修的基线版本；清单新增 `revision`、`fixes`、`features` 字段，`base` 保持 `1.5.0` 可同时兼容 v1.5.0 与后续 v1.5.1 修订用户。
 - 安装目录没有合法的 `update-manifest.json`（例如首次升级到带清单的版本、文件被删除或损坏、版本或 edition 与当前程序不一致）时，客户端不会使用小更新，而是下载所选版本的完整包；完整包安装完成后会带上新的 `update-manifest.json`，之后的小更新才会生效。
 
 ## 语言和名称对照
@@ -246,6 +295,8 @@ python -B packaging/make_update_patch.py `
 ## OCR 采集与本地文件
 
 OCR 采集支持全屏和窗口化。首次使用时勾选要采集的卡池，选项会自动保存。点击「OCR采集」后切到游戏按 F3。采集过程中按 F3 暂停或继续，按 F4 停止本轮。程序用历史页上的两个图标定位，请保持历史记录界面可见，采集时保持游戏窗口的位置和大小。
+
+F3 的窗口识别支持多区服：按游戏主程序名（`AzurPromilia.exe`、`AzurPromiliaJP.exe`、`AzurPromiliaTC.exe`、`AzurPromilia_TC.exe`、`AzurPromiliaGlobal.exe` 等）、游戏目录（`AZUPRO_JP`、`AzurPromilia_TC_game`、`AzurPromilia_Game` 等）和本地化游戏窗口标题识别游戏窗口，并排除启动器、Mod 管理器、优化工具、反作弊、崩溃处理器、浏览器等辅助窗口。这样日服/台服客户端按 F3 不会被误判为“未切到游戏窗口”。
 
 采集入口也根据图标定位。程序从观测主页的兑换图标换算详情按钮，再通过概率说明图标和右上角关闭图标找到历史记录标签。历史页加载后，从原有双锚点定位卡池，翻页直接点击右下图标中心。
 

@@ -12,6 +12,7 @@ internal static class UpdateManager
     private static volatile bool pauseRequested;
 
     internal static ReleaseInfo? Latest { get; private set; }
+    internal static UpdateManifest? LatestManifest { get; private set; }
     private static UpdatePlan? LatestCurrentPlan { get; set; }
     internal static UpdatePhase Phase { get; private set; } = UpdatePhase.Idle;
     internal static int Percent { get; private set; }
@@ -73,6 +74,7 @@ internal static class UpdateManager
                 if (Phase != UpdatePhase.Checking) return false;
                 Latest = release;
                 LatestCurrentPlan = currentPlan;
+                LatestManifest = currentPlan?.Manifest;
                 Phase = UpdatePhase.Idle;
                 return true;
             }

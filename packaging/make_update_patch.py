@@ -29,12 +29,15 @@ from pathlib import Path
 EXE_NAME = "GachaDesktop.exe"
 EDITIONS = ("full", "lite", "netonly")
 MANIFEST_FORMAT = 1
+DEFAULT_REVISION = 1
 MANIFEST_NAME_TEMPLATE = "GachaDesktop-manifest-{edition}-v{to_version}.json"
 DELTA_NAME_TEMPLATE = "GachaDesktop-delta-{edition}-from-{base_version}-to-{to_version}.zip"
+DELTA_REVISION_NAME_TEMPLATE = "GachaDesktop-delta-{edition}-from-{base_version}-to-{to_version}-r{revision}.zip"
 PACKAGE_MANIFEST_NAME = "update-manifest.json"
-MANIFEST_KEYS = ("format", "version", "edition", "base", "files", "delta")
+MANIFEST_KEYS = ("format", "version", "edition", "base", "revision", "fixes", "features", "files", "delta")
 MANIFEST_FILE_KEYS = ("path", "sha256", "size")
 DELTA_KEYS = ("asset", "files")
+CHANGES_KEYS = ("fixes", "features")
 DELTA_FILES_PREFIX = "files/"
 EXCLUDED_COMPONENT_NAMES = frozenset({"local-state", "__pycache__", PACKAGE_MANIFEST_NAME})
 # local_mitm_error.log 是网关运行期日志；旧安装/脏构建目录可能残留 collector/local_mitm_error.log。
@@ -91,13 +94,89 @@ def manifest_filename(edition: str, to_version: str) -> str:
     return MANIFEST_NAME_TEMPLATE.format(edition=edition, to_version=to_version)
 
 
-def delta_filename(edition: str, base_version: str, to_version: str) -> str:
+def parse_revision(value: object) -> int:
+    """解析 revision：缺省为 1；必须是 >= 1 的整数（拒绝 bool、非数字、0 与负数）。"""
+    if value is None:
+        return DEFAULT_REVISION
+    if isinstance(value, bool):
+        raise PatchError(f"--revision 必须是 >= 1 的整数: {value!r}")
+    if isinstance(value, int):
+        revision = value
+    elif isinstance(value, str):
+        text = value.strip()
+        if not re.fullmatch(r"[0-9]+", text):
+            raise PatchError(f"--revision 必须是 >= 1 的整数: {value!r}")
+        revision = int(text)
+    else:
+        raise PatchError(f"--revision 必须是 >= 1 的整数: {value!r}")
+    if revision < 1:
+        raise PatchError(f"--revision 必须是 >= 1 的整数: {value!r}")
+    return revision
+
+
+def delta_filename(
+    edition: str,
+    base_version: str,
+    to_version: str,
+    revision: int = DEFAULT_REVISION,
+) -> str:
     validate_edition(edition)
     validate_version(base_version, "--from-version ")
     validate_version(to_version, "--to-version ")
-    return DELTA_NAME_TEMPLATE.format(
-        edition=edition, base_version=base_version, to_version=to_version
+    revision = parse_revision(revision)
+    if revision == DEFAULT_REVISION:
+        return DELTA_NAME_TEMPLATE.format(
+            edition=edition, base_version=base_version, to_version=to_version
+        )
+    return DELTA_REVISION_NAME_TEMPLATE.format(
+        edition=edition,
+        base_version=base_version,
+        to_version=to_version,
+        revision=revision,
     )
+
+
+def _validate_change_entries(value: object, label: str) -> list[str]:
+    if not isinstance(value, list):
+        raise PatchError(f"{label}必须是字符串数组。")
+    entries: list[str] = []
+    for index, item in enumerate(value, start=1):
+        if not isinstance(item, str) or not item.strip():
+            raise PatchError(f"{label}第 {index} 项必须是非空字符串。")
+        entries.append(item)
+    return entries
+
+
+def load_changes_file(changes_file) -> tuple[list[str], list[str]]:
+    """读取 --changes-file：JSON 对象，可含 fixes/features 两个字符串数组；缺省均为空数组。"""
+    if changes_file is None:
+        return [], []
+    if isinstance(changes_file, str) and changes_file == "":
+        raise PatchError("--changes-file 路径不能为空。")
+    source = Path(changes_file).expanduser()
+    if not source.exists():
+        raise PatchError(f"changes 文件不存在: {source}")
+    if not source.is_file():
+        raise PatchError(f"changes 文件不是普通文件: {source}")
+    try:
+        text = source.read_bytes().decode("utf-8-sig")
+    except OSError as exc:
+        raise PatchError(f"无法读取 changes 文件 {source}: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise PatchError(f"changes 文件不是 UTF-8 文本: {source}") from exc
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise PatchError(f"changes 文件不是有效的 JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise PatchError('changes 文件顶层必须是 JSON 对象，格式为 {"fixes":[...],"features":[...]}。')
+    unknown = [key for key in data if key not in CHANGES_KEYS]
+    if unknown:
+        listed = ", ".join(str(key) for key in unknown)
+        raise PatchError(f"changes 文件包含未知字段: {listed}；只允许 fixes 与 features。")
+    fixes = _validate_change_entries(data.get("fixes", []), "changes 文件的 fixes ")
+    features = _validate_change_entries(data.get("features", []), "changes 文件的 features ")
+    return fixes, features
 
 
 def version_key(value: str) -> tuple[int, int, int]:
@@ -367,11 +446,17 @@ def build_manifest(
     delta_file_paths: list[str],
     *,
     has_base: bool,
+    revision: int = DEFAULT_REVISION,
+    fixes: list[str] | None = None,
+    features: list[str] | None = None,
 ) -> dict:
+    revision = parse_revision(revision)
+    fixes_list = _validate_change_entries([] if fixes is None else fixes, "fixes ")
+    features_list = _validate_change_entries([] if features is None else features, "features ")
     delta = None
     if has_base and delta_file_paths:
         delta = {
-            "asset": delta_filename(edition, base_version, to_version),
+            "asset": delta_filename(edition, base_version, to_version, revision),
             "files": list(delta_file_paths),
         }
     return {
@@ -379,6 +464,9 @@ def build_manifest(
         "version": to_version,
         "edition": edition,
         "base": base_version,
+        "revision": revision,
+        "fixes": fixes_list,
+        "features": features_list,
         "files": target_entries,
         "delta": delta,
     }
@@ -394,7 +482,7 @@ def validate_manifest(meta: object) -> dict:
         raise PatchError("清单顶层必须是 JSON 对象。")
     if list(meta.keys()) != list(MANIFEST_KEYS):
         raise PatchError(
-            "清单字段必须严格为 format、version、edition、base、files、delta，且不能有额外字段。"
+            "清单字段必须严格为 format、version、edition、base、revision、fixes、features、files、delta，且不能有额外字段。"
         )
     if type(meta["format"]) is not int or meta["format"] != MANIFEST_FORMAT:
         raise PatchError("清单的 format 必须为整数 1。")
@@ -403,6 +491,14 @@ def validate_manifest(meta: object) -> dict:
     base = validate_version(meta["base"], "清单 base ")
     if version_key(base) > version_key(version):
         raise PatchError(f"清单 base 不能高于 version（客户端要求 base <= version）: {base} > {version}")
+    revision_value = meta["revision"]
+    if type(revision_value) is not int or revision_value < 1:
+        raise PatchError("清单的 revision 必须是 >= 1 的整数。")
+    revision = revision_value
+    fixes = _validate_change_entries(meta["fixes"], "清单的 fixes ")
+    features = _validate_change_entries(meta["features"], "清单的 features ")
+    if revision > DEFAULT_REVISION and not fixes and not features:
+        raise PatchError("清单 revision > 1 时 fixes 与 features 不能同时为空。")
     files = meta["files"]
     if not isinstance(files, list):
         raise PatchError("清单的 files 必须是数组。")
@@ -430,6 +526,8 @@ def validate_manifest(meta: object) -> dict:
         previous = path
         file_paths.add(path)
     delta = meta["delta"]
+    if revision > DEFAULT_REVISION and delta is None:
+        raise PatchError("清单 revision > 1 时 delta 不能为 null（必须有至少 1 个变更文件）。")
     if delta is not None:
         if not isinstance(delta, dict) or list(delta.keys()) != list(DELTA_KEYS):
             raise PatchError("清单的 delta 必须为 null 或严格为 {asset, files} 的对象。")
@@ -437,7 +535,7 @@ def validate_manifest(meta: object) -> dict:
         delta_files = delta["files"]
         if not isinstance(asset, str) or not isinstance(delta_files, list):
             raise PatchError("清单 delta 的 asset 必须是字符串，files 必须是数组。")
-        expected_asset = delta_filename(edition, base, version)
+        expected_asset = delta_filename(edition, base, version, revision)
         if asset != expected_asset:
             raise PatchError(f"清单 delta.asset 必须为 {expected_asset}: {asset!r}")
         if not delta_files:
@@ -674,6 +772,8 @@ def build_update_artifacts(
     output_dir=None,
     sha256sums=None,
     write_manifest: bool = False,
+    revision=None,
+    changes_file=None,
 ) -> ManifestResult:
     """生成清单、可选增量包，自检后写入输出目录并可维护 SHA256SUMS。"""
     if new is None or str(new) == "":
@@ -686,7 +786,18 @@ def build_update_artifacts(
     to_version = validate_version(to_version, "--to-version ")
     if from_version is not None:
         from_version = validate_version(from_version, "--from-version ")
+    revision = parse_revision(revision)
+    fixes, features = load_changes_file(changes_file)
     has_base = old is not None and str(old) != ""
+    if revision > DEFAULT_REVISION:
+        if not has_base:
+            raise PatchError(
+                "--revision > 1 时必须提供 --old（增量基线包）与 --from-version，以计算相对 base 的变更文件。"
+            )
+        if not fixes and not features:
+            raise PatchError(
+                "--revision > 1 时必须通过 --changes-file 提供至少一条非空的 fixes 或 features（更新说明不能为空）。"
+            )
     if has_base:
         if from_version is None:
             raise PatchError(
@@ -704,7 +815,9 @@ def build_update_artifacts(
         raise PatchError(
             f"--from-version 不能高于 --to-version（客户端要求 manifest.base <= manifest.version）: {base_version} > {to_version}。"
         )
-    expected_delta_name = delta_filename(edition, base_version, to_version) if has_base else None
+    expected_delta_name = (
+        delta_filename(edition, base_version, to_version, revision) if has_base else None
+    )
     output_path = Path(output_dir).expanduser().resolve()
     manifest_path = output_path / manifest_name
     delta_path = output_path / expected_delta_name if expected_delta_name is not None else None
@@ -754,6 +867,10 @@ def build_update_artifacts(
                 for item in target_entries
                 if base_hashes.get(item["path"]) != item["sha256"]
             ]
+        if revision > DEFAULT_REVISION and not delta_file_paths:
+            raise PatchError(
+                "--revision > 1 时相对 base 必须至少有 1 个新增或内容变更的文件（仅删除文件或仅排除项变化不能生成热修增量包）。"
+            )
         manifest = build_manifest(
             edition,
             to_version,
@@ -761,6 +878,9 @@ def build_update_artifacts(
             target_entries,
             delta_file_paths,
             has_base=has_base,
+            revision=revision,
+            fixes=fixes,
+            features=features,
         )
         validate_manifest(manifest)
         if base_hashes is None:
@@ -882,7 +1002,8 @@ def build_parser() -> argparse.ArgumentParser:
             "  python -B packaging/make_update_patch.py --old dist/GachaDesktop-win-x64-lite-1.4.1 --new dist/GachaDesktop-win-x64-lite-1.5.0 --edition lite --from-version 1.4.1 --to-version 1.5.0 --output-dir dist --sha256sums dist/SHA256SUMS.txt --write-manifest\n\n"
             "示例（首次发布：不传 --old，只生成清单）:\n"
             "  python -B packaging/make_update_patch.py --new dist/GachaDesktop-win-x64-lite-1.5.0 --edition lite --to-version 1.5.0 --output-dir dist --write-manifest\n\n"
-            "输出文件名固定：GachaDesktop-manifest-{edition}-v{to}.json 与 GachaDesktop-delta-{edition}-from-{base}-to-{to}.zip。\n"
+            "输出文件名固定：GachaDesktop-manifest-{edition}-v{to}.json 与 GachaDesktop-delta-{edition}-from-{base}-to-{to}[-r{revision}].zip（revision>1 时带 -rN，如 -r2）。\n"
+            "同版本热修允许 --from-version == --to-version；--revision > 1 时必须有非空 fixes/features，且相对 base 至少有 1 个变更文件。\n"
             "旧包与新包可为解压目录或 zip，会自动定位含 GachaDesktop.exe 的包根目录。\n"
             "files 不含 local-state/**、update-manifest.json、__pycache__、*.pyc、Thumbs.db、.DS_Store、local_mitm_error.log（任意层级、大小写不敏感）。\n"
             "生成后会重新读取清单和增量包自检，再更新 SHA256SUMS。"
@@ -904,6 +1025,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--to-version", dest="to_version", metavar="X.Y.Z", default=None,
         help="目标版本号（三段数字，如 1.5.0；Release tag 为 v1.5.0 时填 1.5.0）",
+    )
+    parser.add_argument(
+        "--revision", metavar="N", default=None,
+        help="同版本热修修订号（整数 >=1，默认 1）；>1 时 delta 文件名追加 -r{N}，并要求非空 fixes/features 与至少 1 个新增/变更文件",
+    )
+    parser.add_argument(
+        "--changes-file", dest="changes_file", metavar="JSON", default=None,
+        help='更新说明文件（JSON：{"fixes":[...],"features":[...]}）；缺省时 fixes/features 均为空数组',
     )
     parser.add_argument(
         "--output-dir", dest="output_dir", metavar="DIR", default=None,
@@ -946,6 +1075,8 @@ def main(argv: list[str] | None = None) -> int:
             output_dir=args.output_dir,
             sha256sums=args.sha256sums,
             write_manifest=args.write_manifest,
+            revision=args.revision,
+            changes_file=args.changes_file,
         )
     except PatchError as exc:
         print(f"错误: {exc}", file=sys.stderr)
