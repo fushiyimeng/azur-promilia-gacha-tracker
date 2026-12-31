@@ -17,6 +17,7 @@ import re
 import csv
 import logging
 import time
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, TimeoutError
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -201,11 +202,12 @@ def isolate_page_digits(img):
 
 
 def ocr_page_count(img, retries=3, *, check_cancelled=None):
-    """识别一张页码图，返回页数或 None。"""
+    """识别一张页码图：返回页数；空池返回 0；无法判断返回 None。"""
     digits = isolate_page_digits(img)
     if digits is None:
-        return None
+        return 0 if is_blank_page_crop(img) else None
     engine = get_ocr(check_cancelled)
+    attempts = []
     for attempt in range(retries):
         if check_cancelled is not None:
             check_cancelled()
@@ -213,15 +215,49 @@ def ocr_page_count(img, retries=3, *, check_cancelled=None):
         big = cv2.resize(digits, None, fx=scale, fy=scale, interpolation=cv2.INTER_LANCZOS4)
         sample = cv2.copyMakeBorder(big, 20, 20, 20, 20, cv2.BORDER_CONSTANT,
                                     value=(235, 235, 235))
-        texts = []
+        pairs = []
         for result in engine.predict(sample):
             for text, score in zip(result["rec_texts"], result["rec_scores"]):
-                if score >= 0.9:
-                    texts.append(text.strip())
-        page_count = parse_page_count(texts)
+                pairs.append((text.strip(), float(score)))
+        attempts.append(pairs)
+        page_count = choose_page_count(attempts)
         if page_count is not None:
             return page_count
-        log.warning("页码识别重试 %d/%d，文本=%s", attempt + 1, retries, texts)
+        texts = [text for text, score in pairs if score >= 0.9]
+        low = [(text, round(score, 2)) for text, score in pairs if 0.5 <= score < 0.9]
+        log.warning("页码识别重试 %d/%d，文本=%s，低置信度=%s", attempt + 1, retries, texts, low)
+    return None
+
+
+def is_blank_page_crop(img):
+    """页码截图中没有任何可见数字时视为空卡池（空白区域只有背景色）。"""
+    if img is None or img.size == 0:
+        return True
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    return int(np.count_nonzero(gray < 160)) <= 5
+
+
+def choose_page_count(attempts):
+    """综合多次 OCR 尝试确定页数。
+
+    高置信度读数直接采用；没有高置信度结果时，接受至少两次尝试都读到的数字。
+    只有一页的 "1" 在低分辨率下常见 0.6 左右置信度，需要这条兜底。
+    """
+    for pairs in attempts:
+        texts = [text.strip() for text, score in pairs if score >= 0.9]
+        parsed = parse_page_count(texts)
+        if parsed is not None:
+            return parsed
+    fallback = []
+    for pairs in attempts:
+        texts = [text.strip() for text, score in pairs if score >= 0.5]
+        parsed = parse_page_count(texts)
+        if parsed is not None:
+            fallback.append(parsed)
+    if fallback:
+        value, count = Counter(fallback).most_common(1)[0]
+        if count >= 2:
+            return value
     return None
 
 
@@ -232,10 +268,12 @@ def parse_page_count(texts):
     if fraction:
         current, total = map(int, fraction.groups())
         return total if (current == total == 0 or 1 <= current <= total) else None
-    numbers = [int(value) for value in values if re.fullmatch(r"[0-9]+", value)]
+    # 页码区域只截到总页数一侧，OCR 可能带出前导斜杠（例如 "/1"）或竖线。
+    trimmed = [value.strip("/／|｜") for value in values]
+    numbers = [int(value) for value in trimmed if re.fullmatch(r"[0-9]+", value)]
     if numbers and max(numbers) > 0:
         return max(numbers)
-    return 0 if values == ["0"] else None
+    return 0 if values == ["0"] or trimmed == ["0"] else None
 
 
 def read_uid(img):
