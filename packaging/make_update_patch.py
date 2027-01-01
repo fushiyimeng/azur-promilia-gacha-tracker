@@ -47,7 +47,10 @@ EXCLUDED_FILE_SUFFIXES = (".pyc",)
 VERSION_PATTERN = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 CHUNK_SIZE = 1024 * 1024
-FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
+# Older clients apply delta files with robocopy, which skips a file when both its size and
+# timestamp match the installed copy. A fixed 1980 timestamp made same-size updates invisible
+# to those clients, so delta entries use a timestamp distinct from previously installed deltas.
+FIXED_ZIP_TIME = (2027, 1, 2, 0, 0, 0)
 MAX_ROOT_SEARCH_DEPTH = 4
 
 

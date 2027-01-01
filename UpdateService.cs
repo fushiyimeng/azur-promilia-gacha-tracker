@@ -608,7 +608,10 @@ internal static class UpdateService
         script.AppendLine("    Note 'robocopy start'");
         if (kind == UpdatePlanKind.Delta)
         {
-            script.AppendLine("    & robocopy.exe $stage $app /E /XD $localState /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null");
+            // /IS forces changed files to be copied even when their size and timestamp match the old file.
+            // Delta entries use a fixed zip timestamp, so without /IS a same-size update (for example a
+            // masked UID example in a comment) would be silently skipped by robocopy.
+            script.AppendLine("    & robocopy.exe $stage $app /E /IS /XD $localState /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null");
             script.AppendLine("    $code = $LASTEXITCODE");
             script.AppendLine("    Note ('robocopy exit ' + $code)");
             script.AppendLine("    if ($code -ge 8) { throw ('robocopy failed: ' + $code) }");
@@ -617,7 +620,7 @@ internal static class UpdateService
         }
         else
         {
-            script.AppendLine("    & robocopy.exe $stage $app /MIR /XD $localState /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null");
+            script.AppendLine("    & robocopy.exe $stage $app /MIR /IS /XD $localState /R:3 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null");
             script.AppendLine("    $code = $LASTEXITCODE");
             script.AppendLine("    Note ('robocopy exit ' + $code)");
             script.AppendLine("    if ($code -ge 8) { throw ('robocopy failed: ' + $code) }");

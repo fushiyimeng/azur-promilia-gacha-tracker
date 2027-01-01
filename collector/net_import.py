@@ -13,6 +13,7 @@
   pools 的键是 gacha_type 名（与 collector/data/capture-defaults.json 一致），
   只包含有记录的卡池；组内为 新→旧 顺序（与 OCR by_pool 的数组顺序一致）。
 """
+# 公开示例中的 UID 一律脱敏，不写入完整账号 UID。
 import argparse
 import collections
 import datetime
