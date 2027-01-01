@@ -4,80 +4,20 @@
         xmlns:local="clr-namespace:GachaDesktop"
         Title="{DynamicResource L0}" Width="1050" Height="770" MinWidth="760" MinHeight="510"
         WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" FontSize="13"
-        Background="White" Foreground="#1B293C" Closing="WindowClosing">
+        Background="{DynamicResource ThemeWindowBg}" Foreground="{DynamicResource ThemeWindowFg}" Closing="WindowClosing">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolVisibility" />
         <local:BarTagMarginConverter x:Key="BarTagMargin" />
         <local:RightMarginConverter x:Key="RightMargin" />
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#1B293C" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="Muted" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="Foreground" Value="#60718A" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
-        <Style x:Key="Heading" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontWeight" Value="Bold" />
-        </Style>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="#F4F7FB" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="15,12" />
-        </Style>
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="#EDF4FF" />
-            <Setter Property="Foreground" Value="#245BB5" />
-            <Setter Property="BorderBrush" Value="#D8E5F8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,7" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Opacity" Value="0.82" /></Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.42" /></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="MenuButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Padding" Value="13,10" />
-            <Setter Property="Margin" Value="0,0,0,6" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#40516B" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#2865C8" />
-            <Setter Property="BorderBrush" Value="#2865C8" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style x:Key="PoolFilterButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Padding" Value="12,6" />
-            <Setter Property="Margin" Value="0,0,7,5" />
-            <Setter Property="Background" Value="#F4F7FA" />
-            <Setter Property="BorderBrush" Value="#DCE6F2" />
-            <Setter Property="Foreground" Value="#40516B" />
-        </Style>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="56" /><RowDefinition /></Grid.RowDefinitions>
-        <Border BorderBrush="#E0E7F0" BorderThickness="0,0,0,1" Padding="18,0">
+        <Border BorderBrush="{DynamicResource ThemeCardBorder}" BorderThickness="0,0,0,1" Padding="18,0">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{DynamicResource L1}" Style="{StaticResource Muted}" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Background="#E9F1FE" Width="28" Height="28" CornerRadius="7" Margin="0,0,9,0">
-                        <TextBlock Text="▤" Foreground="#245FC4" HorizontalAlignment="Center" FontSize="17" />
+                    <Border Background="{DynamicResource ThemeAccentSoftBg}" Width="28" Height="28" CornerRadius="7" Margin="0,0,9,0">
+                        <TextBlock Text="▤" Foreground="{DynamicResource ThemeAccent}" HorizontalAlignment="Center" FontSize="17" />
                     </Border>
                     <TextBlock Text="{DynamicResource L2}" FontSize="17" FontWeight="Bold" />
                 </StackPanel>
@@ -85,9 +25,9 @@
         </Border>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition /></Grid.ColumnDefinitions>
-            <Border Background="#F4F7FA" BorderBrush="#E7EDF5" BorderThickness="0,0,1,0" Padding="11,15">
+            <Border Background="{DynamicResource ThemeNavBg}" BorderBrush="{DynamicResource ThemeNavBorder}" BorderThickness="0,0,1,0" Padding="11,15">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Bottom" x:Name="VersionLabel" Text="v1.4.1" Foreground="#60718A" FontSize="12" HorizontalAlignment="Center" Margin="0,6,0,2" />
+                    <TextBlock DockPanel.Dock="Bottom" x:Name="VersionLabel" Text="v1.4.1" Foreground="{DynamicResource ThemeMuted}" FontSize="12" HorizontalAlignment="Center" Margin="0,6,0,2" />
                     <Button DockPanel.Dock="Bottom" x:Name="SettingsButton" Style="{StaticResource MenuButton}" Click="OpenSettings" AutomationProperties.Name="{DynamicResource L159}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE713;" VerticalAlignment="Center" FontSize="16" Margin="0,0,9,0" />
@@ -99,6 +39,7 @@
                     <Button x:Name="OverviewNav" Style="{StaticResource MenuButton}" Content="{DynamicResource L3}" Click="ShowOverview" />
                     <Button x:Name="CaptureNav" Style="{StaticResource MenuButton}" Content="{DynamicResource L4}" Click="ShowCapture" />
                     <Button x:Name="RecordsNav" Style="{StaticResource MenuButton}" Content="{DynamicResource L5}" Click="ShowRecords" />
+                    <Button x:Name="UiSettingsNav" Style="{StaticResource MenuButton}" Content="{DynamicResource L342}" Click="ShowUiSettings" />
                     <Separator Margin="0,5,0,9" />
                     <Button x:Name="ImportButton" Style="{StaticResource MenuButton}" Content="{DynamicResource L6}" Click="ImportRecords" />
                     <Button Style="{StaticResource MenuButton}" Content="{DynamicResource L7}" Click="ExportRecords" />
@@ -123,10 +64,10 @@
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource L14}" FontSize="16" FontWeight="Bold" />
                                 <DockPanel Margin="0,9,0,0">
-                                    <Border DockPanel.Dock="Right" Background="#DFF2E8" CornerRadius="8" Padding="8,4" VerticalAlignment="Center">
-                                        <TextBlock x:Name="SourceStatus" Foreground="#246846" FontSize="11" />
+                                    <Border DockPanel.Dock="Right" Background="{DynamicResource ThemeSuccessBg}" CornerRadius="8" Padding="8,4" VerticalAlignment="Center">
+                                        <TextBlock x:Name="SourceStatus" Foreground="{DynamicResource ThemeSuccessFg}" FontSize="11" />
                                     </Border>
-                                    <TextBlock DockPanel.Dock="Left" Text="{}{ }" Foreground="#245FC4" FontWeight="Bold" Margin="0,0,9,0" />
+                                    <TextBlock DockPanel.Dock="Left" Text="{}{ }" Foreground="{DynamicResource ThemeAccent}" FontWeight="Bold" Margin="0,0,9,0" />
                                     <StackPanel>
                                         <TextBlock x:Name="SourceTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock x:Name="SourceDetails" Style="{StaticResource Muted}" Margin="0,3,0,0" />
@@ -136,26 +77,26 @@
                         </Border>
                         <UniformGrid Columns="4" Margin="-4,9,-4,0">
                             <Border Style="{StaticResource Card}" Margin="4,0">
-                                <StackPanel><TextBlock Text="{DynamicResource L15}" Style="{StaticResource Muted}" /><TextBlock x:Name="TotalValue" Foreground="#245FC4" FontSize="27" FontWeight="Bold" /></StackPanel>
+                                <StackPanel><TextBlock Text="{DynamicResource L15}" Style="{StaticResource Muted}" /><TextBlock x:Name="TotalValue" Foreground="{DynamicResource ThemeAccent}" FontSize="27" FontWeight="Bold" /></StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="4,0">
-                                <StackPanel><TextBlock Text="{DynamicResource L16}" Style="{StaticResource Muted}" /><TextBlock x:Name="GoldValue" Foreground="#9A6111" FontSize="27" FontWeight="Bold" /></StackPanel>
+                                <StackPanel><TextBlock Text="{DynamicResource L16}" Style="{StaticResource Muted}" /><TextBlock x:Name="GoldValue" Foreground="{DynamicResource ThemeStatGold}" FontSize="27" FontWeight="Bold" /></StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="4,0">
-                                <StackPanel><TextBlock Text="{DynamicResource L17}" Style="{StaticResource Muted}" /><TextBlock x:Name="AverageValue" Foreground="#384D71" FontSize="27" FontWeight="Bold" /></StackPanel>
+                                <StackPanel><TextBlock Text="{DynamicResource L17}" Style="{StaticResource Muted}" /><TextBlock x:Name="AverageValue" Foreground="{DynamicResource ThemeStatAverage}" FontSize="27" FontWeight="Bold" /></StackPanel>
                             </Border>
-                            <Border Style="{StaticResource Card}" Margin="4,0" Background="#FFF4DF">
-                                <StackPanel><TextBlock Text="{DynamicResource L18}" Style="{StaticResource Muted}" /><TextBlock x:Name="ValueTotal" Foreground="#865318" FontSize="24" FontWeight="Bold" /></StackPanel>
+                            <Border Style="{StaticResource Card}" Margin="4,0" Background="{DynamicResource ThemeValueCardBg}">
+                                <StackPanel><TextBlock Text="{DynamicResource L18}" Style="{StaticResource Muted}" /><TextBlock x:Name="ValueTotal" Foreground="{DynamicResource ThemeValueFg}" FontSize="24" FontWeight="Bold" /></StackPanel>
                             </Border>
                         </UniformGrid>
-                        <Border Margin="0,10,0,0" CornerRadius="9" Padding="13,8" Background="#FFF0E5">
+                        <Border Margin="0,10,0,0" CornerRadius="9" Padding="13,8" Background="{DynamicResource ThemeLuckBg}">
                             <DockPanel LastChildFill="False">
-                                <TextBlock Text="{DynamicResource L19}" Foreground="#894F39" FontSize="12" />
-                                <TextBlock x:Name="LuckValue" Margin="14,0,0,0" Foreground="#9D462F" FontSize="18" FontWeight="Bold" />
+                                <TextBlock Text="{DynamicResource L19}" Foreground="{DynamicResource ThemeLuckLabel}" FontSize="12" />
+                                <TextBlock x:Name="LuckValue" Margin="14,0,0,0" Foreground="{DynamicResource ThemeLuckFg}" FontSize="18" FontWeight="Bold" />
                                 <TextBlock DockPanel.Dock="Right" Text="{DynamicResource L20}" Style="{StaticResource Muted}" />
                             </DockPanel>
                         </Border>
-                        <Border BorderBrush="#E0E7F0" BorderThickness="1" CornerRadius="10" Margin="0,16,0,0" Padding="14,11">
+                        <Border BorderBrush="{DynamicResource ThemeCardBorder}" BorderThickness="1" CornerRadius="10" Margin="0,16,0,0" Padding="14,11">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,9">
                                     <Button DockPanel.Dock="Right" Content="{DynamicResource L21}" Click="ShowCollectionRecords" />
@@ -168,11 +109,11 @@
                                         <DataTemplate>
                                             <StackPanel Width="72" Margin="0,0,8,5" ToolTip="{Binding DisplayName}">
                                                 <Grid Width="44" Height="44">
-                                                    <Border Background="#F3ECE1" CornerRadius="7" />
-                                                    <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="#7B571F" />
+                                                    <Border Background="{DynamicResource ThemeAvatarBg}" CornerRadius="7" />
+                                                    <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeAvatarFg}" />
                                                     <Image Source="{Binding Portrait}" Stretch="UniformToFill" />
-                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="4" Background="#FFF4D9" Padding="3,0">
-                                                        <TextBlock Text="{Binding Count, StringFormat=×{0}}" FontSize="10" Foreground="#815512" />
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" CornerRadius="4" Background="{DynamicResource ThemeAvatarCountBg}" Padding="3,0">
+                                                        <TextBlock Text="{Binding Count, StringFormat=×{0}}" FontSize="10" Foreground="{DynamicResource ThemeAvatarCountFg}" />
                                                     </Border>
                                                     <Button Background="Transparent" BorderThickness="0" Padding="0" Tag="{Binding}" Visibility="{Binding HasArt, Converter={StaticResource BoolVisibility}}" Click="ShowArtwork" ToolTip="{DynamicResource L24}" AutomationProperties.Name="{DynamicResource L24}" />
                                                 </Grid>
@@ -190,12 +131,12 @@
                         <ItemsControl x:Name="PoolList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="13,10" Margin="0,0,0,9" BorderBrush="#E0E7F0" BorderThickness="1" CornerRadius="10">
+                                    <Border Padding="13,10" Margin="0,0,0,9" BorderBrush="{DynamicResource ThemeCardBorder}" BorderThickness="1" CornerRadius="10">
                                         <StackPanel>
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Content="{DynamicResource L21}" Tag="{Binding}" Click="ShowPoolRecords" VerticalAlignment="Center" />
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" Foreground="#293F60" FontSize="15" FontWeight="Bold" />
+                                                    <TextBlock Text="{Binding DisplayName}" Foreground="{DynamicResource ThemePoolTitle}" FontSize="15" FontWeight="Bold" />
                                                     <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                                                 </StackPanel>
                                             </DockPanel>
@@ -205,18 +146,18 @@
                                                         <Grid Margin="0,0,0,5" Height="30">
                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="35" /><ColumnDefinition /></Grid.ColumnDefinitions>
                                                             <Grid Width="29" Height="29" HorizontalAlignment="Left">
-                                                                <Border Background="#F3ECE1" CornerRadius="5" />
-                                                                <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="#7B571F" />
+                                                                <Border Background="{DynamicResource ThemeAvatarBg}" CornerRadius="5" />
+                                                                <TextBlock Text="{Binding Initial}" HorizontalAlignment="Center" Foreground="{DynamicResource ThemeAvatarFg}" />
                                                                 <Image Source="{Binding Portrait}" Stretch="UniformToFill" />
                                                             </Grid>
                                                             <Grid Grid.Column="1" x:Name="BarArea">
-                                                                <Border Background="#F2F6FA" CornerRadius="5" />
+                                                                <Border Background="{DynamicResource ThemeArtPlaceholderBg}" CornerRadius="5" />
                                                                 <Grid Margin="{Binding TagReserve, Converter={StaticResource RightMargin}}">
                                                                     <Border Background="{Binding Color}" CornerRadius="5">
                                                                         <Border.RenderTransform><ScaleTransform ScaleX="{Binding Portion}" /></Border.RenderTransform>
                                                                     </Border>
                                                                 </Grid>
-                                                                <Border Margin="6,4" Padding="5,1" HorizontalAlignment="Left" Background="#F5FFFFFF" CornerRadius="4">
+                                                                <Border Margin="6,4" Padding="5,1" HorizontalAlignment="Left" Background="{DynamicResource ThemeChipBg}" CornerRadius="4">
                                                                     <TextBlock Text="{Binding Label}" FontSize="12" />
                                                                 </Border>
                                                                 <TextBlock Text="{Binding Tag}" Visibility="{Binding HasTag, Converter={StaticResource BoolVisibility}}"
@@ -279,7 +220,7 @@
                             <ProgressBar x:Name="CaptureProgress" Visibility="Collapsed" IsIndeterminate="True" Height="4" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
-                    <TextBox x:Name="CaptureLog" Grid.Row="2" Padding="10" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" Background="#FAFCFF" BorderBrush="#E0E7F0"
+                    <TextBox x:Name="CaptureLog" Grid.Row="2" Padding="10" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12" Background="{DynamicResource ThemeLogBg}" BorderBrush="{DynamicResource ThemeCardBorder}"
                              IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource L37}" />
                 </Grid>
                 <Grid x:Name="RecordsPage" Visibility="Collapsed" Margin="21,17,21,22">
@@ -297,7 +238,7 @@
                         <TextBlock x:Name="MatchingCount" Margin="10,0,0,0" Style="{StaticResource Muted}" />
                     </WrapPanel>
                     <DataGrid x:Name="RecordTable" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="False"
-                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="29" Background="White" BorderBrush="#E0E7F0" AlternatingRowBackground="#F7F9FD">
+                              GridLinesVisibility="Horizontal" HeadersVisibility="Column" RowHeight="29" Background="{DynamicResource ThemeTableBg}" BorderBrush="{DynamicResource ThemeCardBorder}" RowBackground="{DynamicResource ThemeTableBg}" AlternatingRowBackground="{DynamicResource ThemeTableAlt}" Foreground="{DynamicResource ThemeWindowFg}" HorizontalGridLinesBrush="{DynamicResource ThemeCardBorder}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{DynamicResource L40}" Binding="{Binding DisplayPool}" Width="115" />
                             <DataGridTextColumn Header="{DynamicResource L49}" Binding="{Binding Index}" Width="110" />
@@ -306,6 +247,42 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
+                <ScrollViewer x:Name="UiSettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="{DynamicResource L343}">
+                    <StackPanel Margin="21,17,21,22">
+                        <TextBlock Text="{DynamicResource L343}" Style="{StaticResource Heading}" />
+                        <TextBlock Text="{DynamicResource L344}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,5,0,14" />
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L328}" FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="{DynamicResource L345}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <RadioButton x:Name="LightThemeOption" GroupName="ThemeMode" Content="{DynamicResource L329}" Checked="LightThemeChecked" AutomationProperties.Name="{DynamicResource L329}" />
+                                    <RadioButton x:Name="DarkThemeOption" GroupName="ThemeMode" Content="{DynamicResource L330}" Checked="DarkThemeChecked" Margin="24,0,0,0" AutomationProperties.Name="{DynamicResource L330}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource L331}" FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="{DynamicResource L332}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="ChooseBackgroundButton" Content="{DynamicResource L335}" Click="ChooseBackgroundImage" />
+                                    <Button x:Name="ResetBackgroundButton" Content="{DynamicResource L336}" Click="ResetBackground" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <TextBlock x:Name="BackgroundStatus" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <TextBlock x:Name="BackgroundOpacityValue" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                    <Slider x:Name="BackgroundOpacity" Width="230" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="BackgroundOpacityChanged" AutomationProperties.Name="{DynamicResource L340}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Separator Margin="0,14,0,10" />
+                                <TextBlock Text="{DynamicResource L346}" FontSize="14" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource L347}" TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,8" />
+                                <WrapPanel x:Name="ArtBackgroundList" />
+                                <TextBlock Text="{DynamicResource L339}" TextWrapping="Wrap" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </Grid>
         </Grid>
     </Grid>

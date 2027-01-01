@@ -2148,12 +2148,13 @@
     "ko": "초비운",
     "en": "Super unlucky"
   },
-  "PNG 图片（完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json": {
+  "PNG 图片（抽卡分析完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json": {
     "id": "L308",
-    "zh-TW": "PNG 圖片（完整頁面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|純文字|*.txt|JSON 紀錄|*.json",
-    "ja": "PNG 画像（ページ全体）|*.png|Excel ブック|*.xlsx|CSV 表|*.csv|プレーンテキスト|*.txt|JSON 記録|*.json",
-    "ko": "PNG 이미지(전체 페이지)|*.png|Excel 통합 문서|*.xlsx|CSV 표|*.csv|일반 텍스트|*.txt|JSON 기록|*.json",
-    "en": "PNG image (full page)|*.png|Excel workbook|*.xlsx|CSV table|*.csv|Plain text|*.txt|JSON records|*.json"
+    "zh-CN": "PNG 图片（抽卡分析完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json",
+    "zh-TW": "PNG 圖片（抽卡分析完整頁面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|純文字|*.txt|JSON 紀錄|*.json",
+    "ja": "PNG 画像（分析ページ全体）|*.png|Excel ブック|*.xlsx|CSV 表|*.csv|プレーンテキスト|*.txt|JSON 記録|*.json",
+    "ko": "PNG 이미지(뽑기 분석 전체 페이지)|*.png|Excel 통합 문서|*.xlsx|CSV 표|*.csv|일반 텍스트|*.txt|JSON 기록|*.json",
+    "en": "PNG image (full analysis page)|*.png|Excel workbook|*.xlsx|CSV table|*.csv|Plain text|*.txt|JSON records|*.json"
   },
   "未检测到游戏启动，也未收到网络数据。请先打开本软件，再打开游戏并登录；如果游戏已经在运行，请完全退出游戏（包括启动器）后重试。": {
     "id": "L309",
@@ -2287,5 +2288,189 @@
     "ja": "修正更新：{0} 個のファイル、約 {1} MB",
     "ko": "수정 업데이트: {0}개 파일, 약 {1} MB",
     "en": "Fix update: {0} files, about {1} MB"
+  },
+  "界面颜色": {
+    "id": "L328",
+    "zh-CN": "界面颜色",
+    "zh-TW": "介面顏色",
+    "ja": "画面の配色",
+    "ko": "화면 색상",
+    "en": "Interface theme"
+  },
+  "浅色": {
+    "id": "L329",
+    "zh-CN": "浅色",
+    "zh-TW": "淺色",
+    "ja": "ライト",
+    "ko": "라이트",
+    "en": "Light"
+  },
+  "深色": {
+    "id": "L330",
+    "zh-CN": "深色",
+    "zh-TW": "深色",
+    "ja": "ダーク",
+    "ko": "다크",
+    "en": "Dark"
+  },
+  "界面背景": {
+    "id": "L331",
+    "zh-CN": "界面背景",
+    "zh-TW": "介面背景",
+    "ja": "画面背景",
+    "ko": "화면 배경",
+    "en": "Interface background"
+  },
+  "可以选择本地图片，或直接用立绘填充主界面背景；后续可继续接入其他背景来源。": {
+    "id": "L332",
+    "zh-CN": "可以选择本地图片，或直接用立绘填充主界面背景；后续可继续接入其他背景来源。",
+    "zh-TW": "可以選擇本機圖片，或直接用立繪填滿主介面背景；後續可繼續接入其他背景來源。",
+    "ja": "ローカル画像を選ぶか、立ち絵をそのままメイン画面の背景にできます。今後、他の背景ソースも追加できます。",
+    "ko": "로컬 이미지를 선택하거나 일러스트를 메인 화면 배경으로 바로 사용할 수 있습니다. 이후 다른 배경 소스도 연결할 수 있습니다.",
+    "en": "Choose a local image or use character artwork directly as the main window background; more background sources can be added later."
+  },
+  "当前背景：{0}": {
+    "id": "L333",
+    "zh-CN": "当前背景：{0}",
+    "zh-TW": "目前背景：{0}",
+    "ja": "現在の背景：{0}",
+    "ko": "현재 배경: {0}",
+    "en": "Current background: {0}"
+  },
+  "未设置（使用主题背景）": {
+    "id": "L334",
+    "zh-CN": "未设置（使用主题背景）",
+    "zh-TW": "未設定（使用主題背景）",
+    "ja": "未設定（テーマ背景を使用）",
+    "ko": "설정 안 함(테마 배경 사용)",
+    "en": "Not set (using theme background)"
+  },
+  "选择背景图片…": {
+    "id": "L335",
+    "zh-CN": "选择背景图片…",
+    "zh-TW": "選擇背景圖片…",
+    "ja": "背景画像を選択…",
+    "ko": "배경 이미지 선택…",
+    "en": "Choose background image…"
+  },
+  "恢复主题背景": {
+    "id": "L336",
+    "zh-CN": "恢复主题背景",
+    "zh-TW": "恢復主題背景",
+    "ja": "テーマ背景に戻す",
+    "ko": "테마 배경 복원",
+    "en": "Restore theme background"
+  },
+  "选择界面背景图片": {
+    "id": "L337",
+    "zh-CN": "选择界面背景图片",
+    "zh-TW": "選擇介面背景圖片",
+    "ja": "画面背景画像を選択",
+    "ko": "화면 배경 이미지 선택",
+    "en": "Choose interface background image"
+  },
+  "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.webp": {
+    "id": "L338",
+    "zh-CN": "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+    "zh-TW": "圖片檔案|*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+    "ja": "画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+    "ko": "이미지 파일|*.png;*.jpg;*.jpeg;*.bmp;*.webp",
+    "en": "Image files|*.png;*.jpg;*.jpeg;*.bmp;*.webp"
+  },
+  "背景设置立即保存到 local-state/background.json，不影响更新清单和账号数据。": {
+    "id": "L339",
+    "zh-CN": "背景设置立即保存到 local-state/background.json，不影响更新清单和账号数据。",
+    "zh-TW": "背景設定會立即儲存到 local-state/background.json，不影響更新清單和帳號資料。",
+    "ja": "背景設定は local-state/background.json にすぐ保存され、更新マニフェストやアカウントデータには影響しません。",
+    "ko": "배경 설정은 local-state/background.json에 즉시 저장되며 업데이트 매니페스트와 계정 데이터에는 영향을 주지 않습니다.",
+    "en": "Background settings are saved immediately to local-state/background.json and do not affect the update manifest or account data."
+  },
+  "背景不透明度": {
+    "id": "L340",
+    "zh-CN": "背景不透明度",
+    "zh-TW": "背景不透明度",
+    "ja": "背景の不透明度",
+    "ko": "배경 불투명도",
+    "en": "Background opacity"
+  },
+  "背景不透明度：{0}%": {
+    "id": "L341",
+    "zh-CN": "背景不透明度：{0}%",
+    "zh-TW": "背景不透明度：{0}%",
+    "ja": "背景の不透明度：{0}%",
+    "ko": "배경 불투명도: {0}%",
+    "en": "Background opacity: {0}%"
+  },
+  "◐  UI设置": {
+    "id": "L342",
+    "zh-CN": "◐  UI设置",
+    "zh-TW": "◐  UI設定",
+    "ja": "◐  UI設定",
+    "ko": "◐  UI 설정",
+    "en": "◐  UI Settings"
+  },
+  "UI设置": {
+    "id": "L343",
+    "zh-CN": "UI设置",
+    "zh-TW": "UI設定",
+    "ja": "UI設定",
+    "ko": "UI 설정",
+    "en": "UI Settings"
+  },
+  "在这里切换浅色或深色界面，并选择本地图片或立绘作为主界面背景。设置会立即保存并生效。": {
+    "id": "L344",
+    "zh-CN": "在这里切换浅色或深色界面，并选择本地图片或立绘作为主界面背景。设置会立即保存并生效。",
+    "zh-TW": "在這裡切換淺色或深色介面，並選擇本機圖片或立繪作為主介面背景。設定會立即儲存並生效。",
+    "ja": "ライト／ダークの配色を切り替え、ローカル画像や立ち絵をメイン画面の背景にできます。設定はすぐに保存され反映されます。",
+    "ko": "여기에서 라이트/다크 화면을 전환하고 로컬 이미지나 일러스트를 메인 화면 배경으로 선택할 수 있습니다. 설정은 즉시 저장되고 적용됩니다.",
+    "en": "Switch between light and dark themes and choose a local image or character artwork as the main window background. Settings take effect and are saved immediately."
+  },
+  "选择浅色或深色配色，切换后立即生效并保存。": {
+    "id": "L345",
+    "zh-CN": "选择浅色或深色配色，切换后立即生效并保存。",
+    "zh-TW": "選擇淺色或深色配色，切換後立即生效並儲存。",
+    "ja": "ライトまたはダークの配色を選択します。切り替えるとすぐに保存され反映されます。",
+    "ko": "라이트 또는 다크 색상을 선택하세요. 전환하면 즉시 저장되고 적용됩니다.",
+    "en": "Choose a light or dark palette; switching takes effect and is saved immediately."
+  },
+  "立绘背景": {
+    "id": "L346",
+    "zh-CN": "立绘背景",
+    "zh-TW": "立繪背景",
+    "ja": "立ち絵背景",
+    "ko": "일러스트 배경",
+    "en": "Character artwork"
+  },
+  "点击立绘即可用作主界面背景。": {
+    "id": "L347",
+    "zh-CN": "点击立绘即可用作主界面背景。",
+    "zh-TW": "點擊立繪即可作為主介面背景。",
+    "ja": "立ち絵をクリックするとメイン画面の背景に設定できます。",
+    "ko": "일러스트를 클릭하면 메인 화면 배경으로 설정됩니다.",
+    "en": "Click artwork to use it as the main window background."
+  },
+  "未找到立绘文件。": {
+    "id": "L348",
+    "zh-CN": "未找到立绘文件。",
+    "zh-TW": "找不到立繪檔案。",
+    "ja": "立ち絵ファイルが見つかりません。",
+    "ko": "일러스트 파일을 찾을 수 없습니다.",
+    "en": "No artwork files found."
+  },
+  "当前背景：图片 · {0}": {
+    "id": "L349",
+    "zh-CN": "当前背景：图片 · {0}",
+    "zh-TW": "目前背景：圖片 · {0}",
+    "ja": "現在の背景：画像 · {0}",
+    "ko": "현재 배경: 이미지 · {0}",
+    "en": "Current background: image · {0}"
+  },
+  "当前背景：立绘 · {0}": {
+    "id": "L350",
+    "zh-CN": "当前背景：立绘 · {0}",
+    "zh-TW": "目前背景：立繪 · {0}",
+    "ja": "現在の背景：立ち絵 · {0}",
+    "ko": "현재 배경: 일러스트 · {0}",
+    "en": "Current background: artwork · {0}"
   }
 }

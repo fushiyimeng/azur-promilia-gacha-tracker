@@ -18,9 +18,9 @@ public partial class MainWindow : Window
     private readonly string pythonSetting = Path.Combine(AppContext.BaseDirectory, "local-state", "python-path.txt");
     private readonly string profilePath = Path.Combine(AppContext.BaseDirectory, "local-state", "capture-profile.json");
     private readonly string selectedPoolsPath = Path.Combine(AppContext.BaseDirectory, "local-state", "selected-pools.json");
-    private readonly Brush selectedBackground = new SolidColorBrush(Color.FromRgb(229, 238, 252));
-    private static readonly Brush FilterSelectedForeground = new SolidColorBrush(Color.FromRgb(36, 95, 196));
-    private static readonly Brush FilterSelectedBorder = new SolidColorBrush(Color.FromRgb(169, 199, 245));
+    private static Brush selectedBackground => Theme.SelectedBackground;
+    private static Brush FilterSelectedForeground => Theme.SelectedForeground;
+    private static Brush FilterSelectedBorder => Theme.SelectedBorder;
     private History? history;
     private CaptureProfile? defaultProfile;
     private CaptureProfile? captureProfile;
@@ -39,18 +39,25 @@ public partial class MainWindow : Window
     private bool refreshingAccounts;
     private HistorySnapshot? currentSnapshot;
     private string? previewName;
+    private readonly Dictionary<string, Button> artBackgroundButtons = new(StringComparer.OrdinalIgnoreCase);
+    private bool uiSettingsSyncing;
 
     public MainWindow()
     {
         Lang.Initialize();
         UidPrivacy.Initialize();
         UpdateManager.Initialize();
+        Theme.Initialize();
+        WindowBackgrounds.Initialize();
         InitializeComponent();
+        WindowBackgrounds.Apply(this);
+        SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
         VersionLabel.Text = "v" + UpdateService.CurrentVersionText;
         System.Windows.Automation.AutomationProperties.SetName(VersionLabel, Lang.T("当前版本：{0}", UpdateService.CurrentVersionText));
         if (AppMode.NetworkOnly) ApplyNetworkOnlyMode();
         FontFamily = Lang.Font;
         Navigate(OverviewPage, OverviewNav);
+        InitializeUiSettings();
         StarFilter.SelectedIndex = 0;
         InitializeCaptureProfile();
         try
@@ -433,7 +440,7 @@ public partial class MainWindow : Window
             {
                 Content = scope.DisplayName,
                 Tag = scope,
-                Style = (Style)Resources["PoolFilterButton"]
+                Style = (Style)Application.Current.Resources["PoolFilterButton"]
             };
             button.Click += (_, _) => SelectAnalysisScope(scope);
             PoolAnalysisFilterBar.Children.Add(button);
@@ -476,15 +483,17 @@ public partial class MainWindow : Window
         {
             Owner = this, Title = Lang.T("{0} · 立绘", Lang.Item(item.Name)), Width = 680, Height = 720,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Background = new SolidColorBrush(Color.FromRgb(247, 244, 238)),
+            Background = Theme.WindowBackground,
             Content = new Image { Source = image, Stretch = Stretch.Uniform, Margin = new Thickness(12) },
         };
+        preview.SourceInitialized += (_, _) => Theme.ApplyTitleBar(preview);
         preview.ShowDialog();
     }
 
     private void ShowOverview(object sender, RoutedEventArgs e) => Navigate(OverviewPage, OverviewNav);
     private void ShowCapture(object sender, RoutedEventArgs e) => Navigate(CapturePage, CaptureNav);
     private void ShowRecords(object sender, RoutedEventArgs e) => Navigate(RecordsPage, RecordsNav);
+    private void ShowUiSettings(object sender, RoutedEventArgs e) => Navigate(UiSettingsPage, UiSettingsNav);
 
     private void ShowPoolRecords(object sender, RoutedEventArgs e)
     {
@@ -508,10 +517,187 @@ public partial class MainWindow : Window
 
     private void Navigate(UIElement page, Button item)
     {
-        foreach (UIElement candidate in new UIElement[] { OverviewPage, CapturePage, RecordsPage })
+        foreach (UIElement candidate in new UIElement[] { OverviewPage, CapturePage, RecordsPage, UiSettingsPage })
             candidate.Visibility = candidate == page ? Visibility.Visible : Visibility.Collapsed;
-        foreach (Button button in new[] { OverviewNav, CaptureNav, RecordsNav })
+        foreach (Button button in new[] { OverviewNav, CaptureNav, RecordsNav, UiSettingsNav })
             button.Background = button == item ? selectedBackground : Brushes.Transparent;
+    }
+
+    /// <summary>Re-applies brushes that are set in code (selected navigation/filter buttons) after a theme
+    /// or debug background change. XAML colors update themselves through DynamicResource.</summary>
+    internal void ApplyThemeBrushes()
+    {
+        foreach (Button button in PoolAnalysisFilterBar.Children)
+        {
+            if (button.FontWeight != FontWeights.SemiBold) continue;
+            button.Background = selectedBackground;
+            button.Foreground = FilterSelectedForeground;
+            button.BorderBrush = FilterSelectedBorder;
+        }
+        foreach (Button button in new[] { OverviewNav, CaptureNav, RecordsNav, UiSettingsNav })
+        {
+            UIElement page = button == OverviewNav ? OverviewPage
+                : button == CaptureNav ? CapturePage
+                : button == RecordsNav ? RecordsPage
+                : UiSettingsPage;
+            button.Background = page.Visibility == Visibility.Visible ? selectedBackground : Brushes.Transparent;
+        }
+        WindowBackgrounds.Apply(this);
+        Theme.ApplyTitleBar(this);
+        RefreshUiSettingsPage();
+    }
+
+    private void InitializeUiSettings()
+    {
+        BuildArtworkBackgrounds();
+        RefreshUiSettingsPage();
+    }
+
+    internal void ReloadUiSettingsText()
+    {
+        BuildArtworkBackgrounds();
+        RefreshUiSettingsPage();
+    }
+
+    private void RefreshUiSettingsPage()
+    {
+        uiSettingsSyncing = true;
+        try
+        {
+            LightThemeOption.IsChecked = !Theme.IsDark;
+            DarkThemeOption.IsChecked = Theme.IsDark;
+            double opacity = Math.Clamp(WindowBackgrounds.Settings.Opacity, 0.0, 1.0);
+            BackgroundOpacity.Value = Math.Round(opacity * 100);
+            BackgroundOpacityValue.Text = Lang.T("背景不透明度：{0}%", (int)Math.Round(opacity * 100));
+            WindowBackgroundSettings settings = WindowBackgrounds.Settings;
+            string provider = settings.Provider ?? "theme";
+            string? path = WindowBackgrounds.ResolvePath(settings.Path);
+            string? activeArtwork = null;
+            if (path is not null && provider.Equals("image", StringComparison.OrdinalIgnoreCase))
+                BackgroundStatus.Text = Lang.T("当前背景：图片 · {0}", Path.GetFileName(path));
+            else if (path is not null && provider.Equals("art", StringComparison.OrdinalIgnoreCase))
+            {
+                activeArtwork = path;
+                BackgroundStatus.Text = Lang.T("当前背景：立绘 · {0}", Lang.Item(Path.GetFileNameWithoutExtension(path)));
+            }
+            else
+                BackgroundStatus.Text = Lang.T("未设置（使用主题背景）");
+            foreach (var entry in artBackgroundButtons)
+            {
+                bool active = activeArtwork is not null && string.Equals(entry.Key, activeArtwork, StringComparison.OrdinalIgnoreCase);
+                entry.Value.Background = active ? Theme.SelectedBackground : Theme.Card;
+                entry.Value.BorderBrush = active ? Theme.SelectedBorder : Theme.CardBorder;
+                entry.Value.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+            }
+        }
+        finally { uiSettingsSyncing = false; }
+    }
+
+    private void LightThemeChecked(object sender, RoutedEventArgs e)
+    {
+        if (uiSettingsSyncing) return;
+        Theme.Save("light");
+        ApplyThemeBrushes();
+    }
+
+    private void DarkThemeChecked(object sender, RoutedEventArgs e)
+    {
+        if (uiSettingsSyncing) return;
+        Theme.Save("dark");
+        ApplyThemeBrushes();
+    }
+
+    private void BackgroundOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (uiSettingsSyncing || BackgroundOpacityValue is null) return;
+        int percent = (int)Math.Round(e.NewValue);
+        WindowBackgrounds.SetOpacity(percent / 100.0);
+        BackgroundOpacityValue.Text = Lang.T("背景不透明度：{0}%", percent);
+        ApplyThemeBrushes();
+    }
+
+    private void ChooseBackgroundImage(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog
+        {
+            Title = Lang.T("选择界面背景图片"),
+            Filter = Lang.T("图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.webp")
+        };
+        if (picker.ShowDialog(this) != true) return;
+        WindowBackgrounds.SetCustomImage(picker.FileName);
+        ApplyThemeBrushes();
+    }
+
+    private void ResetBackground(object sender, RoutedEventArgs e)
+    {
+        WindowBackgrounds.Clear();
+        ApplyThemeBrushes();
+    }
+
+    private void BuildArtworkBackgrounds()
+    {
+        artBackgroundButtons.Clear();
+        ArtBackgroundList.Children.Clear();
+        string directory = Path.Combine(appDirectory, "resources", "art");
+        string[] extensions = [".png", ".jpg", ".jpeg", ".webp", ".bmp"];
+        FileInfo[] files = Directory.Exists(directory)
+            ? new DirectoryInfo(directory).GetFiles()
+                .Where(file => extensions.Contains(file.Extension, StringComparer.OrdinalIgnoreCase))
+                .OrderBy(file => Lang.Item(Path.GetFileNameWithoutExtension(file.Name)), StringComparer.CurrentCulture)
+                .ToArray()
+            : [];
+        var displayNames = files.ToDictionary(file => file.FullName,
+            file => Lang.Item(Path.GetFileNameWithoutExtension(file.Name)), StringComparer.OrdinalIgnoreCase);
+        var ambiguous = displayNames.Values.GroupBy(name => name, StringComparer.CurrentCultureIgnoreCase)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
+        foreach (FileInfo file in files)
+        {
+            ImageSource? thumbnail = LoadBackgroundThumbnail(file.FullName);
+            if (thumbnail is null) continue;
+            string display = displayNames[file.FullName];
+            if (ambiguous.Contains(display)) display += $" ({file.Extension.TrimStart('.').ToUpperInvariant()})";
+            var content = new StackPanel { Width = 96 };
+            content.Children.Add(new Image { Source = thumbnail, Width = 96, Height = 82, Stretch = Stretch.UniformToFill });
+            content.Children.Add(new TextBlock { Text = display, FontSize = 11, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) });
+            var button = new Button
+            {
+                Content = content,
+                Tag = file.FullName,
+                Style = Application.Current.Resources["ArtBackgroundButton"] as Style,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Padding = new Thickness(6),
+                Margin = new Thickness(0, 0, 8, 8)
+            };
+            System.Windows.Automation.AutomationProperties.SetName(button, Lang.T("立绘背景") + " " + display);
+            button.Click += SelectArtworkBackground;
+            ArtBackgroundList.Children.Add(button);
+            artBackgroundButtons[file.FullName] = button;
+        }
+        if (artBackgroundButtons.Count == 0)
+            ArtBackgroundList.Children.Add(new TextBlock { Text = Lang.T("未找到立绘文件。"), Margin = new Thickness(0, 6, 0, 0), Foreground = Theme.Muted });
+    }
+
+    private static ImageSource? LoadBackgroundThumbnail(string path)
+    {
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 160;
+            image.UriSource = new Uri(path);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch (Exception error) when (error is IOException or NotSupportedException or UriFormatException or UnauthorizedAccessException) { return null; }
+    }
+
+    private void SelectArtworkBackground(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is not string path) return;
+        WindowBackgrounds.SetArtwork(path);
+        ApplyThemeBrushes();
     }
 
     private void FilterRecords(object sender, RoutedEventArgs e)

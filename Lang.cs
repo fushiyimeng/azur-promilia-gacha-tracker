@@ -91,8 +91,10 @@ public partial class MainWindow
         {
             Owner = this, Title = Lang.T("设置"), Width = 425, SizeToContent = SizeToContent.Height,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
-            FontFamily = FontFamily, FontSize = 14, Content = panel, Background = Brushes.White
+            FontFamily = FontFamily, FontSize = 14, Content = panel,
+            Background = Theme.WindowBackground, Foreground = Theme.Foreground
         };
+        dialog.SourceInitialized += (_, _) => Theme.ApplyTitleBar(dialog);
         ComboBox Picker(string title, string[] labels, int selected)
         {
             panel.Children.Add(new TextBlock { Text = Lang.T(title), FontWeight = FontWeights.SemiBold });
@@ -114,13 +116,13 @@ public partial class MainWindow
         {
             Text = Lang.T("默认关闭。关闭时 UID 仅显示前 3 位和后 2 位，中间用 * 代替；导出内容始终脱敏。"),
             TextWrapping = TextWrapping.Wrap, FontSize = 12,
-            Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), Margin = new Thickness(0, 2, 0, 14)
+            Foreground = Theme.Muted, Margin = new Thickness(0, 2, 0, 14)
         });
         if (!AppMode.NetworkOnly)
         {
             var hint = new TextBlock { Text = Lang.T("如未找到入口，请手动打开历史记录页后按 F3。"),
                 TextWrapping = TextWrapping.Wrap, FontSize = 12,
-                Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), Margin = new Thickness(0,-8,0,16) };
+                Foreground = Theme.Muted, Margin = new Thickness(0,-8,0,16) };
             panel.Children.Add(hint);
             var developer = new Button { Content = Lang.T("开发者模式") + "   ›", Padding = new Thickness(10,8,10,8),
                 HorizontalContentAlignment = HorizontalAlignment.Left };
@@ -130,7 +132,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock
         {
             Text = Lang.T("当前版本：{0}（{1}）", UpdateService.CurrentVersionText, Lang.T(UpdateService.EditionName(UpdateService.Edition))),
-            Foreground = new SolidColorBrush(Color.FromRgb(96,113,138)), FontSize = 12,
+            Foreground = Theme.Muted, FontSize = 12,
             Margin = new Thickness(0, 2, 0, 6)
         });
         var updateButton = new Button
@@ -143,9 +145,9 @@ public partial class MainWindow
         panel.Children.Add(updateButton);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0,22,0,0) };
-        var save = new Button { Content = Lang.T("保存"), IsDefault = true, Style = (Style)Resources["Primary"] };
+        var save = new Button { Content = Lang.T("保存"), IsDefault = true, Style = (Style)Application.Current.Resources["Primary"] };
         actions.Children.Add(new Button { Content = Lang.T("取消"), IsCancel = true, Margin = new Thickness(0,0,10,0),
-            Style = (Style)Resources[typeof(Button)] });
+            Style = (Style)Application.Current.Resources[typeof(Button)] });
         actions.Children.Add(save);
         panel.Children.Add(actions);
         save.Click += (_, _) => dialog.DialogResult = true;
@@ -155,11 +157,13 @@ public partial class MainWindow
             return;
         }
         var oldGame = Lang.Game;
+        var oldLanguage = Lang.Code;
         try
         {
             UidPrivacy.Save(privacyBox.IsChecked == true);
             Lang.Save(Lang.Codes[display.SelectedIndex], game.SelectedIndex == 0 ? "auto" : Lang.Codes[game.SelectedIndex-1]);
             FontFamily = Lang.Font;
+            if (oldLanguage != Lang.Code) ReloadUiSettingsText();
             if (oldGame != Lang.Game) { ReleaseOcrSession(); StartOcrWarmup(); }
             foreach (CheckBox box in PoolChecks.Children) box.Content = Lang.T((string)box.Tag);
             if (currentSnapshot != null && history != null)

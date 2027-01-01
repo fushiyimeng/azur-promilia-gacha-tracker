@@ -61,6 +61,8 @@ internal sealed class PositionHelperWindow : Window
         MinHeight = 320;
         Topmost = true;
         FontFamily = owner.FontFamily;
+        Background = Theme.WindowBackground;
+        Foreground = Theme.Foreground;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var root = new DockPanel { Margin = new Thickness(14) };
         Content = root;
@@ -97,6 +99,7 @@ internal sealed class PositionHelperWindow : Window
         hotkeyField.PreviewKeyDown += ChooseHotkey;
         System.Windows.Automation.AutomationProperties.SetName(hotkeyField, Lang.T("保存坐标快捷键"));
         SourceInitialized += StartListening;
+        SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
         Closing += StopListening;
         refresh.Tick += (_, _) =>
         {

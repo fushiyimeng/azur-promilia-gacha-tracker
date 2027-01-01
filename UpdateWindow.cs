@@ -9,11 +9,11 @@ namespace GachaDesktop;
 
 internal sealed class UpdateWindow : Window
 {
-    private static readonly Brush MutedBrush = new SolidColorBrush(Color.FromRgb(96, 113, 138));
-    private static readonly Brush AccentBrush = new SolidColorBrush(Color.FromRgb(40, 101, 200));
-    private static readonly Brush ErrorBrush = new SolidColorBrush(Color.FromRgb(179, 38, 30));
-    private static readonly Brush CardBrush = new SolidColorBrush(Color.FromRgb(244, 247, 251));
-    private static readonly Brush NoteBorderBrush = new SolidColorBrush(Color.FromRgb(224, 231, 240));
+    private static Brush MutedBrush => Theme.Muted;
+    private static Brush AccentBrush => Theme.Accent;
+    private static Brush ErrorBrush => Theme.Error;
+    private static Brush CardBrush => Theme.Card;
+    private static Brush NoteBorderBrush => Theme.CardBorder;
 
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private readonly Dictionary<string, TextBlock> editionSummaries = new();
@@ -24,7 +24,7 @@ internal sealed class UpdateWindow : Window
     private readonly TextBlock statusText = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private readonly ProgressBar progressBar = new() { Height = 12, Margin = new Thickness(0, 10, 0, 0), Minimum = 0, Maximum = 100 };
     private readonly TextBlock kindText = new() { FontWeight = FontWeights.SemiBold, Foreground = AccentBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
-    private readonly Border notesCard = new() { Background = Brushes.White, BorderBrush = NoteBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly Border notesCard = new() { Background = Theme.WindowBackground, BorderBrush = NoteBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed };
     private readonly StackPanel notesPanel = new();
     private readonly Button checkButton = MakeButton(Lang.T("检查更新"));
     private readonly Button startButton = MakeButton(Lang.T("开始下载"), primary: true);
@@ -50,8 +50,9 @@ internal sealed class UpdateWindow : Window
         ShowInTaskbar = false;
         FontFamily = Lang.Font;
         FontSize = 13;
-        Background = Brushes.White;
-        Foreground = new SolidColorBrush(Color.FromRgb(27, 41, 60));
+        Background = Theme.WindowBackground;
+        Foreground = Theme.Foreground;
+        SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
 
         var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 18) };
         panel.Children.Add(new TextBlock { Text = Lang.T("软件更新"), FontSize = 20, FontWeight = FontWeights.SemiBold });
@@ -446,7 +447,7 @@ internal sealed class UpdateWindow : Window
             notesPanel.Children.Add(new TextBlock
             {
                 Text = "• " + item, TextWrapping = TextWrapping.Wrap, FontSize = 12,
-                Margin = new Thickness(6, 3, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(27, 41, 60))
+                Margin = new Thickness(6, 3, 0, 0), Foreground = Theme.Foreground
             });
     }
 
@@ -488,9 +489,9 @@ internal sealed class UpdateWindow : Window
         };
         if (primary)
         {
-            button.Background = AccentBrush;
-            button.Foreground = Brushes.White;
-            button.BorderBrush = AccentBrush;
+            button.Background = Theme.Primary;
+            button.Foreground = Theme.PrimaryForeground;
+            button.BorderBrush = Theme.Primary;
             button.FontWeight = FontWeights.SemiBold;
         }
         return button;

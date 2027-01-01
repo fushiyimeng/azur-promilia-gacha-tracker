@@ -93,7 +93,7 @@ public partial class MainWindow
         bool maskedInitial = !UidPrivacy.ShowFullUid && History.ValidUid(initial);
         string shown = maskedInitial ? UidPrivacy.Mask(initial) : initial;
         var field = new TextBox { Text = shown, MaxLength = 32, Margin = new Thickness(0, 10, 0, 8), Padding = new Thickness(5) };
-        var error = new TextBlock { Foreground = System.Windows.Media.Brushes.Firebrick };
+        var error = new TextBlock { Foreground = Theme.Error };
         var confirm = new Button { Content = Lang.T("保存"), IsDefault = true, Padding = new Thickness(13, 5, 13, 5) };
         var cancel = new Button { Content = Lang.T("取消"), IsCancel = true, Padding = new Thickness(13, 5, 13, 5), Margin = new Thickness(8, 0, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 9, 0, 0) };
@@ -105,7 +105,9 @@ public partial class MainWindow
         content.Children.Add(error);
         content.Children.Add(buttons);
         var dialog = new Window { Title = Lang.T("账号 UID"), Width = 400, SizeToContent = SizeToContent.Height,
-            ResizeMode = ResizeMode.NoResize, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = content };
+            ResizeMode = ResizeMode.NoResize, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = content,
+            Background = Theme.WindowBackground, Foreground = Theme.Foreground };
+        dialog.SourceInitialized += (_, _) => Theme.ApplyTitleBar(dialog);
         dialog.Loaded += (_, _) => { field.Focus(); field.SelectAll(); };
         confirm.Click += (_, _) =>
         {
@@ -122,39 +124,49 @@ public partial class MainWindow
     {
         if (currentSnapshot is null) return;
         var dialog = new SaveFileDialog { Title = Lang.T("导出抽卡记录或完整页面"), FileName = $"{Lang.T("抽卡记录")}{(currentSnapshot.Uid is string uid ? "-" + UidPrivacy.MaskForFile(uid) : "")}",
-            Filter = Lang.T("PNG 图片（完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json") };
+            Filter = Lang.T("PNG 图片（抽卡分析完整页面）|*.png|Excel 工作簿|*.xlsx|CSV 表格|*.csv|纯文本|*.txt|JSON 记录|*.json") };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
             var visibleRows = (RecordTable.ItemsSource as RecordRow[] ?? []);
             if (dialog.FilterIndex == 1)
             {
-                if (OverviewPage.Visibility == Visibility.Visible)
+                // The PNG export is always the complete analysis page, regardless of which page is open.
+                UIElement currentPage = OverviewPage.Visibility == Visibility.Visible ? OverviewPage
+                    : CapturePage.Visibility == Visibility.Visible ? CapturePage
+                    : RecordsPage.Visibility == Visibility.Visible ? RecordsPage
+                    : UiSettingsPage;
+                Button currentNav = currentPage == OverviewPage ? OverviewNav
+                    : currentPage == CapturePage ? CaptureNav
+                    : currentPage == RecordsPage ? RecordsNav
+                    : UiSettingsNav;
+                bool switchedToOverview = currentPage != OverviewPage;
+                double offset = OverviewPage.VerticalOffset;
+                string originalTitle = SourceTitle.Text;
+                Visibility filterVisibility = PoolAnalysisFilterBar.Visibility;
+                try
                 {
-                    double offset = OverviewPage.VerticalOffset;
-                    string originalTitle = SourceTitle.Text;
-                    Visibility filterVisibility = PoolAnalysisFilterBar.Visibility;
+                    if (switchedToOverview)
+                    {
+                        Navigate(OverviewPage, OverviewNav);
+                        OverviewPage.UpdateLayout();
+                        OverviewContent.UpdateLayout();
+                    }
                     if (currentSnapshot.Uid is string titleUid)
                         SourceTitle.Text = UidPrivacy.SanitizeForExport(originalTitle, titleUid);
-                    try
-                    {
-                        // The PNG is a clean report of the middle content, without the filter selection controls.
-                        PoolAnalysisFilterBar.Visibility = Visibility.Collapsed;
-                        OverviewPage.ScrollToTop();
-                        OverviewPage.UpdateLayout();
-                        RecordExport.OverviewPng(dialog.FileName, OverviewContent);
-                    }
-                    finally
-                    {
-                        SourceTitle.Text = originalTitle;
-                        PoolAnalysisFilterBar.Visibility = filterVisibility;
-                        OverviewPage.ScrollToVerticalOffset(offset);
-                    }
+                    // The PNG is a clean report of the middle content, without the filter selection controls.
+                    PoolAnalysisFilterBar.Visibility = Visibility.Collapsed;
+                    OverviewPage.ScrollToTop();
+                    OverviewPage.UpdateLayout();
+                    RecordExport.OverviewPng(dialog.FileName, OverviewContent);
                 }
-                else if (RecordsPage.Visibility == Visibility.Visible)
-                    RecordExport.RecordsPng(dialog.FileName, visibleRows, (PoolFilter.SelectedItem as PoolScope)?.DisplayName ?? Lang.T("全部卡池"), UidPrivacy.Mask(currentSnapshot.Uid), NameFilter.Text, (StarFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? Lang.T("全部"));
-                else
-                    RecordExport.TextPagePng(dialog.FileName, Lang.T("抽卡采集"), UidPrivacy.SanitizeForExport(CaptureStatus.Text, currentSnapshot.Uid), UidPrivacy.SanitizeForExport(CaptureLog.Text, currentSnapshot.Uid));
+                finally
+                {
+                    SourceTitle.Text = originalTitle;
+                    PoolAnalysisFilterBar.Visibility = filterVisibility;
+                    OverviewPage.ScrollToVerticalOffset(offset);
+                    if (switchedToOverview) Navigate(currentPage, currentNav);
+                }
             }
             else
             {

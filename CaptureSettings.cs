@@ -38,7 +38,7 @@ internal sealed class DeveloperWindow : Window
     private readonly Dictionary<string, TextBox[]> pools = new();
     private readonly CheckBox keepOcr = new() { Content = Lang.T("OCR 持续复用"), Margin = new Thickness(0, 6, 0, 0) };
     private readonly CheckBox preloadOcr = new() { Content = Lang.T("启动软件时自动加载 OCR") };
-    private readonly TextBlock error = new() { Foreground = new SolidColorBrush(Color.FromRgb(160, 38, 43)), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock error = new() { Foreground = Theme.Error, TextWrapping = TextWrapping.Wrap };
 
     private readonly Dictionary<string, string> DelayLabels = new()
     {
@@ -71,6 +71,9 @@ internal sealed class DeveloperWindow : Window
         MinHeight = 430;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         FontFamily = owner.FontFamily;
+        Background = Theme.WindowBackground;
+        Foreground = Theme.Foreground;
+        SourceInitialized += (_, _) => Theme.ApplyTitleBar(this);
         var root = new DockPanel { Margin = new Thickness(16) };
         Content = root;
         var bottom = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
@@ -124,7 +127,7 @@ internal sealed class DeveloperWindow : Window
             var editor = new TextBox { Width = 72, Padding = new Thickness(5, 2, 5, 2) };
             var field = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
             System.Windows.Automation.AutomationProperties.SetName(editor, $"{label} {axis}");
-            field.Children.Add(new TextBlock { Text = axis, FontSize = 10, Foreground = Brushes.DimGray });
+            field.Children.Add(new TextBlock { Text = axis, FontSize = 10, Foreground = Theme.Muted });
             field.Children.Add(editor);
             row.Children.Add(field);
             return editor;
