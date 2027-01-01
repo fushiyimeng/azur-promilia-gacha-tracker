@@ -201,6 +201,10 @@ def isolate_page_digits(img):
     return clean[max(top, y-1):min(bottom, y+height+1), max(0, x-1):x+width+1]
 
 
+PAGE_COUNT_HIGH = 0.9
+PAGE_COUNT_LOW = 0.25
+
+
 def ocr_page_count(img, retries=3, *, check_cancelled=None):
     """识别一张页码图：返回页数；空池返回 0；无法判断返回 None。"""
     digits = isolate_page_digits(img)
@@ -220,13 +224,13 @@ def ocr_page_count(img, retries=3, *, check_cancelled=None):
             for text, score in zip(result["rec_texts"], result["rec_scores"]):
                 pairs.append((text.strip(), float(score)))
         attempts.append(pairs)
-        page_count = choose_page_count(attempts)
-        if page_count is not None:
-            return page_count
-        texts = [text for text, score in pairs if score >= 0.9]
-        low = [(text, round(score, 2)) for text, score in pairs if 0.5 <= score < 0.9]
-        log.warning("页码识别重试 %d/%d，文本=%s，低置信度=%s", attempt + 1, retries, texts, low)
-    return None
+        high = [text for text, score in pairs if score >= PAGE_COUNT_HIGH]
+        parsed = parse_page_count(high)
+        if parsed is not None:
+            return parsed
+        low = [(text, round(score, 2)) for text, score in pairs if PAGE_COUNT_LOW <= score < PAGE_COUNT_HIGH]
+        log.warning("页码识别重试 %d/%d，文本=%s，低置信度=%s", attempt + 1, retries, high, low)
+    return choose_page_count(attempts)
 
 
 def is_blank_page_crop(img):
@@ -240,24 +244,28 @@ def is_blank_page_crop(img):
 def choose_page_count(attempts):
     """综合多次 OCR 尝试确定页数。
 
-    高置信度读数直接采用；没有高置信度结果时，接受至少两次尝试都读到的数字。
-    只有一页的 "1" 在低分辨率下常见 0.6 左右置信度，需要这条兜底。
+    高置信度读数直接采用；没有高置信度结果时，接受至少两次尝试都读到的数字；
+    只有一页的 "1" 在低分辨率下常见 0.6 左右置信度，单独读到且分数达标时也采用。
+    空白卡池没有页码区域，不会进入这里。
     """
     for pairs in attempts:
-        texts = [text.strip() for text, score in pairs if score >= 0.9]
+        texts = [text.strip() for text, score in pairs if score >= PAGE_COUNT_HIGH]
         parsed = parse_page_count(texts)
         if parsed is not None:
             return parsed
-    fallback = []
+    readings = []
     for pairs in attempts:
-        texts = [text.strip() for text, score in pairs if score >= 0.5]
+        texts = [text.strip() for text, score in pairs if score >= PAGE_COUNT_LOW]
         parsed = parse_page_count(texts)
         if parsed is not None:
-            fallback.append(parsed)
-    if fallback:
-        value, count = Counter(fallback).most_common(1)[0]
+            top = max((score for text, score in pairs if score >= PAGE_COUNT_LOW), default=0.0)
+            readings.append((parsed, top))
+    if readings:
+        value, count = Counter(value for value, _ in readings).most_common(1)[0]
         if count >= 2:
             return value
+        if all(value == 1 for value, _ in readings) and max(score for _, score in readings) >= 0.6:
+            return 1
     return None
 
 

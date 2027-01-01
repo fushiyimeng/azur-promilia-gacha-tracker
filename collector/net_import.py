@@ -10,8 +10,8 @@
   "pools": {"弦定观测": [{"name": "..", "star": 3}, ...], ...},
   "counts": {"弦定观测": 110, ...}
 }
-pools 的键是 gacha_type 名（与 collector/data/capture-defaults.json 一致），
-组内为 新→旧 顺序（与 OCR by_pool 的数组顺序一致）。
+  pools 的键是 gacha_type 名（与 collector/data/capture-defaults.json 一致），
+  只包含有记录的卡池；组内为 新→旧 顺序（与 OCR by_pool 的数组顺序一致）。
 """
 import argparse
 import collections
@@ -26,6 +26,12 @@ from google.protobuf.json_format import MessageToDict
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
 TYPE_TO_NAME = {1: "弦定观测", 2: "羁点观测", 8: "新手观测", 9: "角色常驻", 10: "灵子常驻"}
+
+
+def is_complete(counts, expected, responded):
+    """All five gacha types were answered and every non-empty pool was fully collected."""
+    return all(gtype in responded and counts.get(name, 0) == expected.get(gtype, 0)
+               for gtype, name in TYPE_TO_NAME.items())
 
 
 def _decoder():
@@ -78,14 +84,19 @@ def main():
     hero_map, soul_map, gmap = _load_maps()
     records = {}
     expected = {}
+    responded = set()
     last_type = None
     with open(hist_path, encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
             h = json.loads(line)
-            if h.get("gacha_type") is not None:
-                last_type = int(h["gacha_type"])
+            raw_type = h.get("gacha_type")
+            line_type = int(raw_type) if raw_type is not None else None
+            if line_type is not None:
+                last_type = line_type
+                responded.add(line_type)
+                expected[line_type] = max(expected.get(line_type, 0), int(h.get("total_count") or 0))
             try:
                 m = Ntf(); m.ParseFromString(bytes.fromhex(h["pt"]))
                 d = MessageToDict(m, preserving_proto_field_name=True)
@@ -122,8 +133,9 @@ def main():
         for rec in arr:
             for it in rec.get("item", []):
                 draws.append(_item_draw(it, hero_map, soul_map))
-        pools[name] = draws
         counts[name] = len(draws)
+        if draws:
+            pools[name] = draws
 
     uid = ""; pid = 0
     try:
@@ -134,7 +146,7 @@ def main():
     except Exception:
         pass
 
-    complete = all(counts[name] > 0 and expected.get(gtype) == counts[name] for gtype, name in TYPE_TO_NAME.items())
+    complete = is_complete(counts, expected, responded)
     snap = {
         "capturedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "uid": uid or None,

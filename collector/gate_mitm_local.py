@@ -20,7 +20,19 @@ HISTORY_NTF = os.path.join(OUTDIR, 'history_ntf.jsonl')
 STOPFILE = os.path.join(OUTDIR, 'local_mitm.stop')
 OWN_PORT_LO = 40000
 OWN_PORT_HI = 45000
-FILTER = 'outbound and udp.DstPort == 2001 and (udp.SrcPort < %d or udp.SrcPort > %d)' % (OWN_PORT_LO, OWN_PORT_HI)
+# Gate servers: CN/global use UDP 2001, JP uses UDP 32001 (game log: gate1.azurpromilia.jp:32001).
+# GACHA_GATE_PORTS can add ports for diagnostics or future regions.
+def _gate_ports():
+    ports = []
+    for value in os.environ.get('GACHA_GATE_PORTS', '').split(','):
+        value = value.strip()
+        if value.isdigit() and 1 <= int(value) <= 65535 and int(value) not in ports:
+            ports.append(int(value))
+    return tuple(ports) or (2001, 32001)
+
+GATE_PORTS = _gate_ports()
+FILTER = 'outbound and (%s) and (udp.SrcPort < %d or udp.SrcPort > %d)' % (
+    ' or '.join('udp.DstPort == %d' % port for port in GATE_PORTS), OWN_PORT_LO, OWN_PORT_HI)
 DOMAIN = b'manjuu/gate-handshake/v3'
 INFO_C2S = b'manjuu/gate/v3/c2s'
 INFO_S2C = b'manjuu/gate/v3/s2c'
@@ -136,7 +148,10 @@ def process_record(ctx, dirn, rec):
             except Exception as e:
                 log('DEC FAIL IN id=%d len=%d %r'%(mid,len(rec),e)); return None
             hstat=None
-            if mid==9706: hstat=collect_history(pt, rec[4])
+            if mid==9706:
+                pending=ctx.get('hist_queue') or []
+                fallback=pending[0] if pending else ctx.get('hist_last_type')
+                hstat=collect_history(pt, rec[4], fallback_type=fallback)
             ci=ctx.get('active_client_idx') or 0
             cv=ctx['client_variants'][ci]
             k2,p2=cv['s2c']
@@ -339,6 +354,10 @@ class DirReasm:
         used=ctx.setdefault('auto_used_sns',[])
         snkey='%s:%s'%(r.get('conv'), r.get('sn'))
         if snkey in used: return False
+        # KCP retransmits reuse the same message sn. Appending our request to a
+        # retransmitted datagram can be dropped by the server's reassembly (this
+        # caused the first gacha_type request to be missed); wait for a fresh sn.
+        if r['sn'] in (ctx.get('sent_out_sns') or set()): return False
         p=q[0]; gt=p.get('type'); cur=p.get('cursor')
         if gt is None: q.pop(0); return False
         try: sel=int(open(os.path.join(BASE,'select_num.txt')).read().strip())
@@ -383,6 +402,9 @@ class DirReasm:
                         if self._append_auto(dg, dg['refs'][-1]): did=True
                     except Exception: log('append ERR '+traceback.format_exc().replace('\n',' | '))
                 self.sendfn(bytes(dg['raw']))
+                if self.dirn=='OUT':
+                    sent=self.ctx.setdefault('sent_out_sns', set())
+                    for ref in dg['refs']: sent.add(ref['sn'])
             else: rest.append(dg)
         self.pending=rest
 
@@ -455,7 +477,7 @@ def bump_select_num(pt):
         else: return pt
     return pt
 
-def collect_history(pt, flags=4):
+def collect_history(pt, flags=4, fallback_type=None):
     raw=pt
     if flags & 1:
         try: raw=_lz4block.decompress(pt, uncompressed_size=4*1024*1024)
@@ -471,6 +493,8 @@ def collect_history(pt, flags=4):
         elif fn==2 and wt==0: total=v
         elif fn==3 and wt==0: nxt=v
         elif fn==4 and wt==0: more=v
+    if gtype is None:
+        gtype=fallback_type
     rec={'t':round(time.time(),3),'items':nitems,'total_count':total,'next_cursor':nxt,'has_more':more,'flags':flags,'gacha_type':gtype,'pt':raw.hex()}
     with open(HISTORY_NTF,'a') as fh: fh.write(json.dumps(rec)+'\n')
     log('HISTORY NTF items=%d total=%d has_more=%d next=%d gtype=%s'%(nitems,total,more,nxt,gtype))

@@ -216,10 +216,10 @@ internal static class UpdateService
         if (!installedValid) return fallback;
         UpdateAsset? deltaAsset = FindDeltaAsset(release, manifest.Delta);
         if (deltaAsset is null) return fallback;
-        int? fileCount;
+        (int Needed, bool Uncovered) coverage;
         try
         {
-            fileCount = await AssessDeltaCoverageAsync(manifest, manifest.Delta, cancellationToken);
+            coverage = await AssessDeltaCoverageAsync(manifest, manifest.Delta, cancellationToken);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -229,8 +229,20 @@ internal static class UpdateService
         {
             return fallback;
         }
-        if (fileCount is null) return fallback;
-        return new UpdatePlan(release, Edition, UpdatePlanKind.Delta, deltaAsset, release.ChecksumUrl, manifest, fileCount.Value);
+        if (coverage.Uncovered) return fallback;
+        if (coverage.Needed == 0)
+        {
+            // Local files already match the target revision (for example after a manual fix
+            // or an interrupted apply). Only the installed manifest is stale; sync it instead
+            // of making the user download the full package again.
+            if (sameVersion)
+            {
+                TrySyncInstalledManifest(manifest);
+                return null;
+            }
+            return fallback;
+        }
+        return new UpdatePlan(release, Edition, UpdatePlanKind.Delta, deltaAsset, release.ChecksumUrl, manifest, coverage.Needed);
     }
 
     private static UpdateAsset? FindDeltaAsset(ReleaseInfo release, UpdateManifestDelta delta)
@@ -274,7 +286,7 @@ internal static class UpdateService
         return JsonSerializer.Deserialize<UpdateManifest>(bytes, ManifestJson);
     }
 
-    private static async Task<int?> AssessDeltaCoverageAsync(UpdateManifest manifest, UpdateManifestDelta delta, CancellationToken cancellationToken)
+    private static async Task<(int Needed, bool Uncovered)> AssessDeltaCoverageAsync(UpdateManifest manifest, UpdateManifestDelta delta, CancellationToken cancellationToken)
     {
         var deltaPaths = new HashSet<string>(delta.Files, StringComparer.OrdinalIgnoreCase);
         int needed = 0;
@@ -290,9 +302,19 @@ internal static class UpdateService
             if (deltaPaths.Contains(file.Path)) Interlocked.Increment(ref needed);
             else Interlocked.Increment(ref uncovered);
         });
-        if (Volatile.Read(ref uncovered) > 0) return null;
-        if (Volatile.Read(ref needed) == 0) return null;
-        return Volatile.Read(ref needed);
+        if (Volatile.Read(ref uncovered) > 0) return (0, true);
+        return (Volatile.Read(ref needed), false);
+    }
+
+    private static void TrySyncInstalledManifest(UpdateManifest manifest)
+    {
+        try
+        {
+            string text = JsonSerializer.Serialize(manifest, ManifestJson);
+            File.WriteAllText(InstalledManifestPath, text, new UTF8Encoding(false));
+            installedRevisionCache = RevisionOf(manifest);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException) { }
     }
 
     private static async Task<bool> LocalFileMatchesAsync(UpdateManifestFile file, CancellationToken cancellationToken)

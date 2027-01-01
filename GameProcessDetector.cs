@@ -48,6 +48,31 @@ internal static class GameProcessDetector
         return ids.ToArray();
     }
 
+    /// <summary>Full image paths of running game clients (used to locate the game's own logs).</summary>
+    internal static string[] GameProcessPaths()
+    {
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int self = Environment.ProcessId;
+        foreach (Process process in Process.GetProcesses())
+        {
+            try
+            {
+                if (process.Id == self) continue;
+                string? file;
+                try { file = process.MainModule?.FileName; }
+                catch (Exception) { continue; }
+                if (string.IsNullOrWhiteSpace(file)) continue;
+                string title = "";
+                try { title = process.MainWindowTitle; }
+                catch (Exception) { }
+                if (IsGameProcess(process.ProcessName, file, process.MainWindowHandle != IntPtr.Zero, title))
+                    paths.Add(file);
+            }
+            catch (Exception) { }
+        }
+        return paths.ToArray();
+    }
+
     internal static bool IsGameProcess(string? processName, string? executablePath, bool hasWindow, string? windowTitle = null)
     {
         string name = Compact(processName);

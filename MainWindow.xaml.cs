@@ -224,6 +224,11 @@ public partial class MainWindow : Window
         }
         if (!complete) return false;
         HistorySnapshot snapshot = CaptureSettings.Read<HistorySnapshot>(path);
+        // JP UID does not follow the CN (3<<32)+player_id formula; the running game's
+        // session log contains the real roleUid. Fall back to the parsed UID if unavailable.
+        string? gameUid = GameUidReader.TryReadUid();
+        if (gameUid is not null && gameUid != snapshot.Uid)
+            snapshot = snapshot with { Uid = gameUid };
         if (!History.ValidUid(snapshot.Uid) || snapshot.Pools.Count == 0) return false;
         string uid = snapshot.Uid!;
         int total = snapshot.Pools.Values.Sum(rows => rows.Length);

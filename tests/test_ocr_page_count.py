@@ -42,6 +42,15 @@ class PageCountParsingTests(unittest.TestCase):
         attempts = [[("1", 0.59)], [("1", 0.653)], [("1", 0.399)]]
         self.assertEqual(ocr_check.choose_page_count(attempts), 1)
 
+    def test_single_page_one_with_latest_real_scores(self):
+        # 2027-01-02 日服游戏更新后的 1/1 截图分数：0.671、0.362、0.283。
+        attempts = [[("1", 0.671)], [("1", 0.362)], [("1", 0.283)]]
+        self.assertEqual(ocr_check.choose_page_count(attempts), 1)
+
+    def test_lone_one_above_point_six_is_accepted(self):
+        attempts = [[("1", 0.67)], [("", 0.0)], [("", 0.0)]]
+        self.assertEqual(ocr_check.choose_page_count(attempts), 1)
+
     def test_low_confidence_needs_agreement(self):
         self.assertIsNone(ocr_check.choose_page_count([[("1", 0.59)]]))
         self.assertIsNone(ocr_check.choose_page_count([[("1", 0.6)], [("2", 0.6)]]))
